@@ -64,7 +64,7 @@ export const MOLHOS: Molho[] = [
       {
         rotulo: "Molho",
         texto:
-          "Funghi e shiitake ao vinho branco, o sabor intenso de cogumelos dá profundidade ao molho de textura aveludada e aroma suave de vinho branco.",
+          "Funghi e shiitake ao vinho branco - o sabor intenso dos cogumelos dá profundidade ao molho de textura aveludada e ao aroma suave de vinho branco.",
       },
     ],
   },
