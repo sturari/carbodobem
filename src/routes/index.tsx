@@ -34,7 +34,7 @@ function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header whatsapp />
       <CarrinhoDrawer />
 
       {/* Hero */}
