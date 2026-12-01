@@ -68,7 +68,6 @@ function Home() {
               style={{ "--d": "550ms" } as React.CSSProperties}
               className="anim-entrada mt-4 text-lg text-muted-foreground whitespace-pre-line"
             >
-              Refeições prontas ultracongeladas.{"\n"}
               Sua rotina pede praticidade.{"\n"}
               Seu prato quer sabor. E você merece qualidade!
             </p>

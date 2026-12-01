@@ -20,16 +20,25 @@ export const PRATO_DESTAQUE = {
   imagem: "/pratos/gnocchi.webp",
 };
 
+export type SobreBloco = { rotulo: string; destaque?: string; texto: string };
+
+const PRINCIPAL: SobreBloco = {
+  rotulo: "Principal",
+  destaque: "Gnocchi artesanal de batata de verdade",
+  texto: "Massa leve e delicada que desmancha na boca. Sem farinha de trigo.",
+};
+
 export type Molho = {
   produtoId: string;
   nome: string;
   /** Foto do prato pronto com este molho (card de compra e card de amostra). */
   imagem: string;
   /**
-   * Texto "Sobre o prato" do card de amostra (botão com seta em V).
-   * Parágrafos separados por linha em branco; vazio = aparece "Em breve".
+   * Texto "Sobre o prato" do card de amostra (botão com seta em V), em blocos:
+   * `rotulo` (ex.: "Principal", "Molho"), `destaque` opcional em negrito e `texto`.
+   * Lista vazia = aparece "Descrição do prato em breve.".
    */
-  sobre: string;
+  sobre: SobreBloco[];
 };
 
 export const MOLHOS: Molho[] = [
@@ -37,13 +46,27 @@ export const MOLHOS: Molho[] = [
     produtoId: "bd98eddb-5bc4-4c09-b463-1a6e105e6ab6",
     nome: "Ragu italiano de carne moída",
     imagem: "/pratos/gnocchi-ragu.webp",
-    sobre: "",
+    sobre: [
+      PRINCIPAL,
+      {
+        rotulo: "Molho",
+        texto:
+          "Ragu encorpado à moda italiana: carne moída cozida lentamente em fogo baixo e incorporada ao molho de tomates assados feito na casa.",
+      },
+    ],
   },
   {
     produtoId: "9cba67e7-ff11-4845-993a-ec9ddb45649d",
     nome: "Funghi e shitake ao vinho branco",
     imagem: "/pratos/gnocchi-funghi.webp",
-    sobre: "",
+    sobre: [
+      PRINCIPAL,
+      {
+        rotulo: "Molho",
+        texto:
+          "Funghi e shiitake ao vinho branco, o sabor intenso de cogumelos dá profundidade ao molho de textura aveludada e aroma suave de vinho branco.",
+      },
+    ],
   },
 ];
 

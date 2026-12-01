@@ -464,14 +464,17 @@ export function CardAmostra({ molho }: { molho: Molho }) {
         >
           <div className="overflow-hidden">
             <div className="px-1 pt-3 text-sm text-muted-foreground">
-              {molho.sobre.trim() ? (
-                <div className="space-y-2">
-                  {molho.sobre
-                    .trim()
-                    .split(/\n\s*\n/)
-                    .map((par) => (
-                      <p key={par}>{par}</p>
-                    ))}
+              {molho.sobre.length > 0 ? (
+                <div className="space-y-3">
+                  {molho.sobre.map((b) => (
+                    <div key={b.rotulo}>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                        {b.rotulo}
+                      </p>
+                      {b.destaque && <p className="font-semibold text-foreground">{b.destaque}</p>}
+                      <p>{b.texto}</p>
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <p>Descrição do prato em breve.</p>
