@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useState } from "react";
 import { ArrowLeft, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
 import { listaEmTexto } from "@/lib/frete";
+import { IconeMarca } from "@/components/IconeMarca";
 import { type ItemCarrinho, useCart } from "@/lib/cart-store";
 import { formatBRL, formatCEP, formatCPF, formatTelefone } from "@/lib/format";
 import { PagamentoMP } from "@/components/PagamentoMP";
@@ -308,9 +309,12 @@ function CheckoutPage() {
             {etapa === 2 && (
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Onde você quer receber?</h2>
-                <p className="text-sm text-muted-foreground">
-                  Vamos verificar se atendemos seu CEP.
-                </p>
+                <div className="flex items-center gap-3 rounded-2xl bg-secondary px-3 py-3 text-primary">
+                  <IconeMarca nome="busca-cep" className="h-12 w-12 shrink-0" />
+                  <p className="font-display text-base font-semibold leading-snug">
+                    Descubra se o Carbo do Bem já chega até o seu endereço
+                  </p>
+                </div>
                 <Campo label="CEP">
                   <div className="flex gap-2">
                     <input

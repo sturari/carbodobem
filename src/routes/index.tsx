@@ -3,7 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Snowflake, Clock, MapPin, ShoppingBag, Truck } from "lucide-react";
+import { Snowflake, Clock, MapPin, Truck } from "lucide-react";
+import { IconeMarca } from "@/components/IconeMarca";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
 import { ProdutoCard } from "@/components/ProdutoCard";
@@ -139,7 +140,7 @@ function Home() {
               <div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-center md:gap-x-20 lg:gap-x-28">
                 <div className="flex max-w-xs items-center gap-3 text-left">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <ShoppingBag className="h-6 w-6" />
+                    <IconeMarca nome="sacola-termica" className="h-8 w-8" />
                   </span>
                   <p className="text-base text-foreground">
                     Acima de <strong className="text-primary">5 pratos</strong>, você recebe uma{" "}
