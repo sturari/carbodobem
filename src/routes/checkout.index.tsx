@@ -10,6 +10,12 @@ import { Stepper, type EtapaCheckout } from "@/components/checkout/Stepper";
 import { SeletorHorario } from "@/components/checkout/SeletorHorario";
 import { useCheckoutForm } from "@/hooks/use-checkout-form";
 import { calcularDesconto } from "@/lib/desconto";
+import {
+  freteCobrado,
+  ganhaFreteGratis,
+  ganhaSacolaTermica,
+  totalDePratos,
+} from "@/lib/beneficios";
 import type { CupomUI } from "@/components/checkout/CampoCupom";
 
 export const Route = createFileRoute("/checkout/")({
@@ -190,7 +196,11 @@ function CheckoutPage() {
     }
   }
 
-  const totalComFrete = total + (taxaEntrega ?? 0);
+  const pratos = totalDePratos(itensCheckout);
+  const freteGratis = ganhaFreteGratis(pratos);
+  const sacolaTermica = ganhaSacolaTermica(pratos);
+  const freteEfetivo = taxaEntrega === null ? null : freteCobrado(taxaEntrega, pratos);
+  const totalComFrete = total + (freteEfetivo ?? 0);
   const desconto = cupom ? calcularDesconto(total, cupom.percentual) : 0;
   const totalFinal = Number((totalComFrete - desconto).toFixed(2));
 
@@ -313,7 +323,7 @@ function CheckoutPage() {
                 <h2 className="font-display text-lg font-bold">Endereço completo</h2>
                 <div className="text-sm text-primary">
                   ✔ CEP {formatCEP(endereco.cep)} atendido{areaEntrega ? ` (${areaEntrega})` : ""} —
-                  taxa de entrega {formatBRL(taxaEntrega ?? 0)}
+                  {freteGratis ? "frete grátis" : `taxa de entrega ${formatBRL(taxaEntrega ?? 0)}`}
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px]">
                   <Campo label="Rua">
@@ -524,8 +534,16 @@ function CheckoutPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Entrega</span>
-                <span>{taxaEntrega === null ? "—" : formatBRL(taxaEntrega)}</span>
+                <span className={freteGratis ? "font-semibold text-primary" : ""}>
+                  {freteEfetivo === null ? "—" : freteGratis ? "Grátis" : formatBRL(freteEfetivo)}
+                </span>
               </div>
+              {sacolaTermica && (
+                <div className="flex justify-between text-primary">
+                  <span>Sacola térmica</span>
+                  <span className="font-semibold">Inclusa</span>
+                </div>
+              )}
               {desconto > 0 && cupom && (
                 <div className="flex justify-between text-primary">
                   <span>Desconto ({cupom.codigo})</span>

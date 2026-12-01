@@ -346,3 +346,50 @@ describe("criarPedidoBase com cupom", () => {
     expect(pedido.cpf_hash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe("criarPedidoBase: frete grátis acima de 10 pratos", () => {
+  const cenario = (): Scenario => ({
+    areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
+    produtos: [{ id: "p1", nome: "Gnocchi", preco: 45, ativo: true, estoque: 99 }],
+  });
+  const com = (quantidade: number) => ({ ...baseInput, itens: [{ produto_id: "p1", quantidade }] });
+
+  beforeEach(() => {
+    state.inserts = [];
+  });
+
+  it("10 pratos ainda pagam frete; 11 não pagam", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    const dez = await criarPedidoBase(com(10));
+    expect(dez.taxaEntrega).toBe(15);
+    expect(dez.valorTotal).toBe(465);
+
+    state.supabase = makeSupabaseMock(cenario());
+    const onze = await criarPedidoBase(com(11));
+    expect(onze.taxaEntrega).toBe(0);
+    expect(onze.valorTotal).toBe(495);
+    const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
+      string,
+      unknown
+    >;
+    expect(pedido.valor_total).toBe(495);
+  });
+
+  it("conta as unidades de todos os itens somadas", async () => {
+    state.supabase = makeSupabaseMock({
+      ...cenario(),
+      produtos: [
+        { id: "p1", nome: "Ragu", preco: 45, ativo: true, estoque: 99 },
+        { id: "p2", nome: "Funghi", preco: 45, ativo: true, estoque: 99 },
+      ],
+    });
+    const r = await criarPedidoBase({
+      ...baseInput,
+      itens: [
+        { produto_id: "p1", quantidade: 6 },
+        { produto_id: "p2", quantidade: 5 },
+      ],
+    });
+    expect(r.taxaEntrega).toBe(0);
+  });
+});

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Snowflake, Clock, MapPin } from "lucide-react";
+import { Snowflake, Clock, MapPin, ShoppingBag, Truck } from "lucide-react";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
 import { ProdutoCard } from "@/components/ProdutoCard";
@@ -134,6 +134,31 @@ function Home() {
       {PRE_LANCAMENTO ? (
         <div className="bg-muted/60">
           <section className="mx-auto max-w-6xl px-4 py-14 pb-20 md:py-20 md:pb-28">
+            {/* Benefícios por quantidade (a regra é aplicada em src/lib/beneficios.ts) */}
+            <Revelar className="mb-12 md:mb-16">
+              <div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-center md:gap-x-20 lg:gap-x-28">
+                <div className="flex max-w-xs items-center gap-3 text-left">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <ShoppingBag className="h-6 w-6" />
+                  </span>
+                  <p className="text-base text-foreground">
+                    Acima de <strong className="text-primary">5 pratos</strong>, você recebe uma{" "}
+                    <strong className="text-primary">sacola térmica</strong>.
+                  </p>
+                </div>
+                <div className="flex max-w-sm items-center gap-3 text-left">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Truck className="h-6 w-6" />
+                  </span>
+                  <p className="text-base text-foreground">
+                    Na compra acima de <strong className="text-primary">10 pratos</strong>, você
+                    recebe <strong className="text-primary">frete grátis</strong> e a{" "}
+                    <strong className="text-primary">sacola térmica</strong>.
+                  </p>
+                </div>
+              </div>
+            </Revelar>
+
             {/* Celular: compra primeiro, amostras embaixo. Computador: amostras
                 dos dois lados do card de compra. */}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)_minmax(0,1fr)] lg:items-start">
