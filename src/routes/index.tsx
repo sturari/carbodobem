@@ -7,6 +7,8 @@ import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
 import { ProdutoCard } from "@/components/ProdutoCard";
 import { listarProdutos } from "@/lib/produtos.functions";
+import { PRE_LANCAMENTO } from "@/lib/pre-lancamento";
+import { PratoDestaque, VideoPrimeiraVez } from "@/components/PreLancamento";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -34,15 +36,21 @@ function Home() {
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-br from-secondary via-background to-background">
-        <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
+        <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-14 md:flex-row md:items-start md:justify-between md:py-20">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <Snowflake className="h-3.5 w-3.5" />
-              Ultracongelamento artesanal
-            </span>
+            <div className="flex flex-wrap gap-2">
+              {PRE_LANCAMENTO && (
+                <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                  Pré-lançamento
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                <Snowflake className="h-3.5 w-3.5" />
+                Ultracongelamento artesanal
+              </span>
+            </div>
             <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
-              Comida de verdade,{" "}
-              <span className="text-primary">na hora que você escolher.</span>
+              Comida de verdade, <span className="text-primary">na hora que você escolher.</span>
             </h1>
             <p className="mt-4 text-lg text-muted-foreground whitespace-pre-line">
               Refeições prontas ultracongeladas.{"\n"}
@@ -60,83 +68,88 @@ function Home() {
               </div>
             </div>
           </div>
+          {PRE_LANCAMENTO && <VideoPrimeiraVez />}
         </div>
       </section>
 
-      {/* Filtros */}
-      <section className="mx-auto max-w-6xl px-4 pt-10">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setCat(null)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              cat === null
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary text-secondary-foreground hover:bg-accent"
-            }`}
-          >
-            Todos
-          </button>
-          {categorias.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCat(c)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                cat === c
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-secondary-foreground hover:bg-accent"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      </section>
+      {PRE_LANCAMENTO ? (
+        <section className="mx-auto max-w-6xl px-4 py-12 pb-24">
+          <PratoDestaque
+            carregando={isLoading}
+            produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
+          />
+        </section>
+      ) : (
+        <>
+          {/* Filtros */}
+          <section className="mx-auto max-w-6xl px-4 pt-10">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setCat(null)}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                  cat === null
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-secondary-foreground hover:bg-accent"
+                }`}
+              >
+                Todos
+              </button>
+              {categorias.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCat(c)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                    cat === c
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-secondary-foreground hover:bg-accent"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </section>
 
-      {/* Grid */}
-      <section className="mx-auto max-w-6xl px-4 py-8 pb-24">
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="aspect-[4/3] animate-pulse rounded-2xl bg-muted"
-              />
-            ))}
-          </div>
-        ) : filtrados.length === 0 ? (
-          <p className="py-16 text-center text-muted-foreground">Nenhum produto por aqui ainda.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtrados.map((p) => (
-              <ProdutoCard
-                key={p.id}
-                p={{
-                  id: p.id,
-                  nome: p.nome,
-                  descricao: p.descricao,
-                  preco: Number(p.preco),
-                  gramatura_g: p.gramatura_g,
-                  categoria: p.categoria,
-                  imagem_url: p.imagem_url,
-                  estoque: p.estoque,
-                }}
-              />
-            ))}
-
-          </div>
-        )}
-      </section>
+          {/* Grid */}
+          <section className="mx-auto max-w-6xl px-4 py-8 pb-24">
+            {isLoading ? (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-muted" />
+                ))}
+              </div>
+            ) : filtrados.length === 0 ? (
+              <p className="py-16 text-center text-muted-foreground">
+                Nenhum produto por aqui ainda.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filtrados.map((p) => (
+                  <ProdutoCard
+                    key={p.id}
+                    p={{
+                      id: p.id,
+                      nome: p.nome,
+                      descricao: p.descricao,
+                      preco: Number(p.preco),
+                      gramatura_g: p.gramatura_g,
+                      categoria: p.categoria,
+                      imagem_url: p.imagem_url,
+                      estoque: p.estoque,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
       <footer className="border-t border-border/60 bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground">
-          <span>
-            © {new Date().getFullYear()} Carbo do Bem — comida congelada com carinho.
-          </span>
+          <span>© {new Date().getFullYear()} Carbo do Bem — comida congelada com carinho.</span>
           <nav className="flex gap-4 text-xs">
-            <a
-              href="/privacidade"
-              className="hover:text-foreground"
-            >
+            <a href="/privacidade" className="hover:text-foreground">
               Privacidade
             </a>
             <a href="/termos" className="hover:text-foreground">
@@ -145,7 +158,6 @@ function Home() {
           </nav>
         </div>
       </footer>
-
     </div>
   );
 }
