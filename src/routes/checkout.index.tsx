@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useState } from "react";
-import { ArrowLeft, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
+import { listaEmTexto } from "@/lib/frete";
 import { type ItemCarrinho, useCart } from "@/lib/cart-store";
 import { formatBRL, formatCEP, formatCPF, formatTelefone } from "@/lib/format";
 import { PagamentoMP } from "@/components/PagamentoMP";
@@ -78,6 +79,10 @@ function CheckoutPage() {
     taxaEntrega,
     setTaxaEntrega,
     areaEntrega,
+    verificacao,
+    setVerificacao,
+    verificando,
+    verificarCEP,
     endereco,
     setEndereco,
     horario,
@@ -307,14 +312,62 @@ function CheckoutPage() {
                   Vamos verificar se atendemos seu CEP.
                 </p>
                 <Campo label="CEP">
-                  <input
-                    className="input"
-                    inputMode="numeric"
-                    placeholder="00000-000"
-                    value={cepInput}
-                    onChange={(e) => setCepInput(formatCEP(e.target.value))}
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      className="input flex-1"
+                      inputMode="numeric"
+                      placeholder="00000-000"
+                      value={cepInput}
+                      onChange={(e) => {
+                        setCepInput(formatCEP(e.target.value));
+                        setVerificacao(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void verificarCEP();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void verificarCEP()}
+                      disabled={verificando}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-primary px-4 text-sm font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                    >
+                      {verificando ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <MapPin className="h-4 w-4" />
+                      )}
+                      Verificar
+                    </button>
+                  </div>
                 </Campo>
+                {verificacao && (
+                  <div
+                    role="status"
+                    className={`rounded-xl px-3 py-2.5 text-sm ${
+                      verificacao.tipo === "ok"
+                        ? "bg-secondary text-primary"
+                        : "bg-destructive/10 text-destructive"
+                    }`}
+                  >
+                    {verificacao.tipo === "ok" &&
+                      `✔ Entregamos no seu CEP${verificacao.area ? ` (${verificacao.area})` : ""}. ${
+                        freteGratis
+                          ? "Seu pedido tem frete grátis."
+                          : `Taxa de entrega: ${formatBRL(verificacao.taxa)}.`
+                      }`}
+                    {verificacao.tipo === "fora" &&
+                      `Puxa! Ainda não entregamos nesse CEP.${
+                        verificacao.regioes.length > 0
+                          ? ` Hoje atendemos ${listaEmTexto(verificacao.regioes)}.`
+                          : ""
+                      }`}
+                    {verificacao.tipo === "erro" && verificacao.texto}
+                  </div>
+                )}
               </div>
             )}
 
