@@ -282,13 +282,13 @@ export function PratoDestaque({
   }
 
   return (
-    <div className="mx-auto w-full max-w-sm">
+    <div className="mx-auto w-full max-w-lg">
       <article
         // Flutua só enquanto ninguém está encomendando: durante as escolhas o
         // card fica parado para facilitar o toque no celular.
         className={`${etapa.tipo === "inicio" ? "anim-flutuar" : ""} overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_48px_-24px_rgba(11,74,61,0.3)] transition-shadow duration-300 hover:shadow-[0_28px_56px_-24px_rgba(11,74,61,0.4)]`}
       >
-        <div className="relative aspect-[4/3] bg-muted">
+        <div className="relative aspect-[16/10] bg-muted">
           {!fotoOk && (
             <div className="anim-brilho absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <ImageIcon className="h-8 w-8" />

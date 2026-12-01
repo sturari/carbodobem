@@ -95,6 +95,22 @@ function Home() {
                 >
                   Encomendas abertas para os primeiros clientes
                 </p>
+                <div
+                  style={{ "--d": "680ms" } as React.CSSProperties}
+                  className="anim-entrada mt-5 max-w-lg space-y-1.5"
+                >
+                  <p className="text-base text-foreground md:text-lg">
+                    Use o cupom{" "}
+                    <span className="mx-0.5 inline-block rounded-lg border-2 border-dashed border-primary/60 bg-secondary px-2.5 py-0.5 font-display font-bold tracking-wider text-primary">
+                      CARBO10
+                    </span>{" "}
+                    e ganhe <strong className="text-primary">10% de desconto</strong>.
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Válido somente na primeira compra. Aplique na etapa de pagamento; o desconto
+                    vale sobre os pratos, não sobre a entrega.
+                  </p>
+                </div>
               </div>
             )}
           </div>

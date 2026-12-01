@@ -29,6 +29,8 @@ interface Props {
   itens?: Item[]
   subtotal?: number
   taxa_entrega?: number
+  desconto?: number
+  cupom?: string | null
   valor_total?: number
   horario_entrega?: string
   endereco?: {
@@ -69,6 +71,8 @@ const Email = ({
   itens = [],
   subtotal = 0,
   taxa_entrega = 0,
+  desconto = 0,
+  cupom = null,
   valor_total = 0,
   horario_entrega,
   endereco,
@@ -126,6 +130,14 @@ const Email = ({
             <Column style={totalLabel}>Subtotal</Column>
             <Column style={totalValue}>{brl(subtotal)}</Column>
           </Row>
+          {desconto > 0 && (
+            <Row style={totalRow}>
+              <Column style={totalLabel}>
+                Desconto{cupom ? ` (cupom ${cupom})` : ''}
+              </Column>
+              <Column style={totalValue}>- {brl(desconto)}</Column>
+            </Row>
+          )}
           <Row style={totalRow}>
             <Column style={totalLabel}>Taxa de entrega</Column>
             <Column style={totalValue}>{brl(taxa_entrega)}</Column>

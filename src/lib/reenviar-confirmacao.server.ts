@@ -23,7 +23,7 @@ export async function reenviarConfirmacaoConvidado(params: {
     .from("pedidos")
     .select(
       `
-      id, user_id, valor_total, horario_entrega, observacoes,
+      id, user_id, valor_total, desconto, cupom_codigo, horario_entrega, observacoes,
       clientes:cliente_id ( nome, email ),
       enderecos:endereco_id ( cep, rua, numero, complemento, bairro, cidade, uf ),
       itens_pedido ( quantidade, preco_unitario, produtos:produto_id ( nome ) )
@@ -56,7 +56,9 @@ export async function reenviarConfirmacaoConvidado(params: {
 
   const subtotal = itens.reduce((s, it) => s + it.quantidade * it.preco_unitario, 0);
   const valorTotal = Number(pedido.valor_total);
-  const taxaEntrega = Math.max(0, Number((valorTotal - subtotal).toFixed(2)));
+  const desconto = Number(pedido.desconto ?? 0);
+  // total = subtotal - desconto + frete  =>  frete = total - subtotal + desconto
+  const taxaEntrega = Math.max(0, Number((valorTotal - subtotal + desconto).toFixed(2)));
 
   const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
   const enviar = () =>
@@ -68,6 +70,8 @@ export async function reenviarConfirmacaoConvidado(params: {
         itens,
         subtotal,
         taxa_entrega: taxaEntrega,
+        desconto,
+        cupom: pedido.cupom_codigo ?? null,
         valor_total: valorTotal,
         horario_entrega: pedido.horario_entrega,
         endereco: pedido.enderecos,

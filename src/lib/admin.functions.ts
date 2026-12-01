@@ -32,7 +32,7 @@ export const listarPedidosAdmin = createServerFn({ method: "GET" })
       .from("pedidos")
       .select(
         `
-        id, status, valor_total, horario_entrega, observacoes,
+        id, status, valor_total, desconto, cupom_codigo, horario_entrega, observacoes,
         mercadopago_preference_id, mercadopago_payment_id, created_at,
         clientes:cliente_id ( nome, email, telefone ),
         enderecos:endereco_id ( cep, rua, numero, complemento, bairro, cidade, uf ),

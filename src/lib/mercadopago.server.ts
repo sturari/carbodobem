@@ -38,6 +38,8 @@ type CriarPedidoInput = {
   itens: CheckoutItem[];
   observacoes?: string | null;
   user_id?: string;
+  /** Código do cupom digitado pelo cliente (validado de novo aqui). */
+  cupom?: string | null;
 };
 
 type CriarCheckoutInput = CriarPedidoInput & { origin?: string };
@@ -164,7 +166,25 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
   const produtos = await buscarProdutos(supa, input.itens);
 
   const calc = calcularItensPedido(produtos, input.itens, taxaEntrega);
-  const { itens: itensCalc, subtotal, valorTotal } = calc;
+  const { itens: itensCalc, subtotal } = calc;
+
+  // Cupom: revalidado aqui (o "Aplicar" do navegador só mostra a prévia).
+  const { avaliarCupom, hashCpf } = await import("@/lib/cupons.server");
+  let cupom: { codigo: string; percentual: number; desconto: number } | null = null;
+  if (input.cupom?.trim()) {
+    const r = await avaliarCupom(supa, {
+      codigo: input.cupom,
+      subtotal,
+      email: input.cliente.email,
+      telefone: input.cliente.telefone,
+      cpf: input.cliente.cpf,
+      userId: input.user_id,
+    });
+    if (!r.ok) throw new Error(r.motivo);
+    cupom = { codigo: r.codigo, percentual: r.percentual, desconto: r.desconto };
+  }
+  const desconto = cupom?.desconto ?? 0;
+  const valorTotal = Number((subtotal - desconto + taxaEntrega).toFixed(2));
 
   const { cpf: cpfCliente, ...clienteSemCpf } = input.cliente;
   const { data: clienteRow, error: clienteError } = await supa
@@ -195,6 +215,9 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
       observacoes: input.observacoes ?? null,
       status: "pendente",
       user_id: input.user_id ?? null,
+      cupom_codigo: cupom?.codigo ?? null,
+      desconto,
+      cpf_hash: hashCpf(input.cliente.cpf),
     })
     .select("id")
     .single();
@@ -218,6 +241,8 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
     itensCalc,
     subtotal,
     taxaEntrega,
+    desconto,
+    cupomCodigo: cupom?.codigo ?? null,
     valorTotal,
   };
 }
@@ -251,6 +276,8 @@ function notificarClientePedido(base: PedidoBase, input: CriarPedidoInput) {
     itens: base.itensCalc,
     subtotal: base.subtotal,
     taxaEntrega: base.taxaEntrega,
+    desconto: base.desconto,
+    cupom: base.cupomCodigo,
     valorTotal: base.valorTotal,
     horarioEntrega: input.horario_entrega,
     endereco: input.endereco,
@@ -258,7 +285,6 @@ function notificarClientePedido(base: PedidoBase, input: CriarPedidoInput) {
     userId: input.user_id,
   });
 }
-
 
 /* ============================================================
  * Fluxo 1: Checkout Pro (redirect) — mantido para retrocompat.
@@ -271,28 +297,41 @@ export async function criarCheckoutMercadoPago(data: CriarCheckoutInput) {
 
   const payer = payerFromCliente(data.cliente, base.cpfCliente);
   const preferenceBody = {
-    items: [
-      ...base.itensCalc.map((item) => ({
-        id: item.produto_id,
-        title: item.nome,
-        quantity: item.quantidade,
-        unit_price: item.preco_unitario,
-        currency_id: "BRL",
-      })),
-      // A taxa de entrega também é cobrada: sem este item o cliente pagaria
-      // só o subtotal e o valor não bateria com o pedido (valor_total).
-      ...(base.taxaEntrega > 0
+    items:
+      base.desconto > 0
         ? [
             {
-              id: "taxa-entrega",
-              title: "Taxa de entrega",
+              id: base.pedidoId,
+              title: `Pedido Carbo do Bem (cupom ${base.cupomCodigo})`,
               quantity: 1,
-              unit_price: Number(base.taxaEntrega.toFixed(2)),
+              // O Mercado Pago não aceita item com valor negativo, então com
+              // cupom o pedido vai como um item só, já com desconto e frete.
+              unit_price: Number(base.valorTotal.toFixed(2)),
               currency_id: "BRL",
             },
           ]
-        : []),
-    ],
+        : [
+            ...base.itensCalc.map((item) => ({
+              id: item.produto_id,
+              title: item.nome,
+              quantity: item.quantidade,
+              unit_price: item.preco_unitario,
+              currency_id: "BRL",
+            })),
+            // A taxa de entrega também é cobrada: sem este item o cliente pagaria
+            // só o subtotal e o valor não bateria com o pedido (valor_total).
+            ...(base.taxaEntrega > 0
+              ? [
+                  {
+                    id: "taxa-entrega",
+                    title: "Taxa de entrega",
+                    quantity: 1,
+                    unit_price: Number(base.taxaEntrega.toFixed(2)),
+                    currency_id: "BRL",
+                  },
+                ]
+              : []),
+          ],
     payer: {
       name: data.cliente.nome,
       ...payer,
@@ -339,7 +378,6 @@ export async function criarCheckoutMercadoPago(data: CriarCheckoutInput) {
     .eq("id", base.pedidoId);
 
   notificarClientePedido(base, data);
-
 
   return {
     pedido_id: base.pedidoId,
@@ -404,7 +442,6 @@ export async function criarPagamentoPixMP(data: CriarPedidoInput) {
 
   notificarClientePedido(base, data);
 
-
   return {
     pedido_id: base.pedidoId,
     payment_id: String(payment.id),
@@ -423,10 +460,7 @@ export async function criarPagamentoPixMP(data: CriarPedidoInput) {
  * usando o mesmo `external_reference` e valor do pedido.
  * Valida email do cliente para prevenir hijack por outro usuário.
  */
-export async function regerarPagamentoPixMP(params: {
-  pedidoId: string;
-  cliente: ClienteInput;
-}) {
+export async function regerarPagamentoPixMP(params: { pedidoId: string; cliente: ClienteInput }) {
   const { accessToken } = getMercadoPagoConfig();
   const publicUrl = getPublicAppUrl();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -459,7 +493,6 @@ export async function regerarPagamentoPixMP(params: {
   if (!locked || locked.length === 0) {
     throw new Error("Já estamos gerando um novo Pix. Aguarde alguns segundos.");
   }
-
 
   const valorTotal = Number(pedido.valor_total);
   const payer = payerFromCliente(params.cliente, params.cliente.cpf);
@@ -528,21 +561,14 @@ export type CartaoInput = {
   issuer_id?: string | null;
 };
 
-export async function criarPagamentoCartaoMP(
-  data: CriarPedidoInput & { cartao: CartaoInput },
-) {
+export async function criarPagamentoCartaoMP(data: CriarPedidoInput & { cartao: CartaoInput }) {
   const { accessToken } = getMercadoPagoConfig();
   const base = await criarPedidoBase(data);
   const publicUrl = getPublicAppUrl();
 
   // Juros aplicados server-side (fonte da verdade). O cliente só exibe.
-  const { totalComJuros, MIN_PARCELAMENTO_BRL, MAX_PARCELAS } = await import(
-    "@/lib/parcelamento"
-  );
-  let installments = Math.min(
-    Math.max(1, Math.floor(data.cartao.installments)),
-    MAX_PARCELAS,
-  );
+  const { totalComJuros, MIN_PARCELAMENTO_BRL, MAX_PARCELAS } = await import("@/lib/parcelamento");
+  let installments = Math.min(Math.max(1, Math.floor(data.cartao.installments)), MAX_PARCELAS);
   if (installments > 1 && base.valorTotal <= MIN_PARCELAMENTO_BRL) {
     installments = 1;
   }
@@ -564,7 +590,6 @@ export async function criarPagamentoCartaoMP(
     },
   };
   if (data.cartao.issuer_id) body.issuer_id = data.cartao.issuer_id;
-
 
   const res = await fetch("https://api.mercadopago.com/v1/payments", {
     method: "POST",
@@ -597,7 +622,6 @@ export async function criarPagamentoCartaoMP(
 
   notificarClientePedido(base, data);
 
-
   return {
     pedido_id: base.pedidoId,
     payment_id: String(payment.id),
@@ -613,6 +637,8 @@ function enviarEmailConfirmacao(params: {
   itens: Array<{ nome: string; quantidade: number; preco_unitario: number }>;
   subtotal: number;
   taxaEntrega: number;
+  desconto?: number;
+  cupom?: string | null;
   valorTotal: number;
   horarioEntrega: string;
   endereco: EnderecoInput;
@@ -622,9 +648,7 @@ function enviarEmailConfirmacao(params: {
   void (async () => {
     try {
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-      const trackingUrl = params.userId
-        ? null
-        : `${getPublicAppUrl()}/pedido/${params.pedidoId}`;
+      const trackingUrl = params.userId ? null : `${getPublicAppUrl()}/pedido/${params.pedidoId}`;
       await sendTemplateEmail("pedido-confirmado", params.cliente.email, {
         idempotencyKey: `pedido-confirmado-${params.pedidoId}`,
         templateData: {
@@ -633,6 +657,8 @@ function enviarEmailConfirmacao(params: {
           itens: params.itens,
           subtotal: params.subtotal,
           taxa_entrega: params.taxaEntrega,
+          desconto: params.desconto ?? 0,
+          cupom: params.cupom ?? null,
           valor_total: params.valorTotal,
           horario_entrega: params.horarioEntrega,
           endereco: params.endereco,

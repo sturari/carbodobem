@@ -201,6 +201,11 @@ function PedidosTab() {
               <p className="text-lg font-semibold">
                 {formatBRL(Number(p.valor_total))}
               </p>
+              {p.cupom_codigo && (
+                <p className="text-xs font-medium text-primary">
+                  Cupom {p.cupom_codigo}: −{formatBRL(Number(p.desconto ?? 0))}
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 Entrega:{" "}
                 {new Date(p.horario_entrega).toLocaleString("pt-BR")}

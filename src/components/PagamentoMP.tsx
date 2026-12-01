@@ -23,11 +23,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatBRL } from "@/lib/format";
 import { mensagemErro } from "@/lib/erros";
-import {
-  calcularOpcoesParcelas,
-  MIN_PARCELAMENTO_BRL,
-  totalComJuros,
-} from "@/lib/parcelamento";
+import { calcularDesconto } from "@/lib/desconto";
+import { CampoCupom, type CupomUI } from "@/components/checkout/CampoCupom";
+import { calcularOpcoesParcelas, MIN_PARCELAMENTO_BRL, totalComJuros } from "@/lib/parcelamento";
 
 type DadosPedido = {
   cliente: { nome: string; telefone: string; email: string; cpf: string };
@@ -43,11 +41,17 @@ type DadosPedido = {
   horario_entrega: string;
   itens: Array<{ produto_id: string; quantidade: number }>;
   observacoes: string | null;
+  cupom?: string | null;
 };
 
 type Props = {
   dados: DadosPedido;
+  /** Subtotal dos produtos + frete, antes do cupom. */
   valorTotal: number;
+  /** Subtotal só dos produtos (base do desconto). */
+  subtotal: number;
+  cupom: CupomUI | null;
+  onCupomChange: (c: CupomUI | null) => void;
   onCriado?: () => void;
 };
 
@@ -111,15 +115,23 @@ function luhnValido(numero: string): boolean {
   return soma % 10 === 0;
 }
 
-
-export function PagamentoMP({ dados, valorTotal, onCriado }: Props) {
+export function PagamentoMP({
+  dados: dadosBase,
+  valorTotal: valorSemDesconto,
+  subtotal,
+  cupom,
+  onCupomChange,
+  onCriado,
+}: Props) {
+  // Prévia do desconto; o servidor recalcula ao criar o pedido.
+  const desconto = cupom ? calcularDesconto(subtotal, cupom.percentual) : 0;
+  const valorTotal = Number((valorSemDesconto - desconto).toFixed(2));
+  const dados: DadosPedido = { ...dadosBase, cupom: cupom?.codigo ?? null };
   const navigate = useNavigate();
   const [metodo, setMetodo] = useState<Metodo | null>(null);
   // Trava anti-duplicação: uma vez que um pedido foi criado no MP,
   // não permitimos que o usuário volte e recrie outro sem confirmar.
-  const [pedidoAtivo, setPedidoAtivo] = useState<{ id: string; metodo: Metodo } | null>(
-    null,
-  );
+  const [pedidoAtivo, setPedidoAtivo] = useState<{ id: string; metodo: Metodo } | null>(null);
 
   const [confirmandoTroca, setConfirmandoTroca] = useState(false);
 
@@ -145,11 +157,19 @@ export function PagamentoMP({ dados, valorTotal, onCriado }: Props) {
     <div className="space-y-4">
       <h2 className="font-display text-lg font-bold">Pagamento</h2>
 
+      <CampoCupom
+        cupom={cupom}
+        desconto={desconto}
+        bloqueado={!!pedidoAtivo}
+        dados={dados}
+        onChange={onCupomChange}
+      />
+
       {pedidoAtivo && !metodo && (
         <div className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs text-foreground">
           Pagamento em andamento para o pedido{" "}
-          <span className="font-mono">#{pedidoAtivo.id.slice(0, 8)}</span>. Termine
-          este pagamento antes de iniciar outro.
+          <span className="font-mono">#{pedidoAtivo.id.slice(0, 8)}</span>. Termine este pagamento
+          antes de iniciar outro.
         </div>
       )}
 
@@ -223,9 +243,8 @@ export function PagamentoMP({ dados, valorTotal, onCriado }: Props) {
             <AlertDialogTitle>Trocar de método de pagamento?</AlertDialogTitle>
             <AlertDialogDescription>
               Você já iniciou um pagamento
-              {pedidoAtivo ? ` (pedido #${pedidoAtivo.id.slice(0, 8)})` : ""}. Se trocar de
-              método, este pedido permanece pendente até você concluir o pagamento ou ele
-              expirar.
+              {pedidoAtivo ? ` (pedido #${pedidoAtivo.id.slice(0, 8)})` : ""}. Se trocar de método,
+              este pedido permanece pendente até você concluir o pagamento ou ele expirar.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -440,7 +459,9 @@ function FluxoPix({
   if (erro) {
     return (
       <div className="space-y-3">
-        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{erro}</div>
+        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {erro}
+        </div>
         <button onClick={onVoltar} className="text-sm text-primary underline">
           Escolher outro método
         </button>
@@ -750,8 +771,8 @@ function FluxoCartao({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        🔒 Seus dados são enviados criptografados diretamente ao Mercado Pago. O servidor da loja não
-        armazena o número do cartão.
+        🔒 Seus dados são enviados criptografados diretamente ao Mercado Pago. O servidor da loja
+        não armazena o número do cartão.
       </p>
 
       <label className="block">
@@ -838,9 +859,7 @@ function FluxoCartao({
           {opcoesParcelas.map((op) => (
             <option key={op.n} value={op.n}>
               {op.n}x de {formatBRL(op.valorParcela)}
-              {op.temJuros
-                ? ` (total ${formatBRL(op.total)} c/ juros)`
-                : " sem juros"}
+              {op.temJuros ? ` (total ${formatBRL(op.total)} c/ juros)` : " sem juros"}
             </option>
           ))}
         </select>
@@ -850,7 +869,6 @@ function FluxoCartao({
           </p>
         )}
       </label>
-
 
       {erro && (
         <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

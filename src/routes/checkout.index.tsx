@@ -9,6 +9,8 @@ import { Campo } from "@/components/checkout/Campo";
 import { Stepper, type EtapaCheckout } from "@/components/checkout/Stepper";
 import { SeletorHorario } from "@/components/checkout/SeletorHorario";
 import { useCheckoutForm } from "@/hooks/use-checkout-form";
+import { calcularDesconto } from "@/lib/desconto";
+import type { CupomUI } from "@/components/checkout/CampoCupom";
 
 export const Route = createFileRoute("/checkout/")({
   head: () => ({
@@ -55,6 +57,7 @@ function CheckoutPage() {
   // Edição dos itens no resumo ("Alterar pedido") e trava após gerar o pagamento.
   const [editandoItens, setEditandoItens] = useState(false);
   const [pedidoCriado, setPedidoCriado] = useState(false);
+  const [cupom, setCupom] = useState<CupomUI | null>(null);
 
   const form = useCheckoutForm();
   const {
@@ -188,6 +191,8 @@ function CheckoutPage() {
   }
 
   const totalComFrete = total + (taxaEntrega ?? 0);
+  const desconto = cupom ? calcularDesconto(total, cupom.percentual) : 0;
+  const totalFinal = Number((totalComFrete - desconto).toFixed(2));
 
   return (
     <div
@@ -307,7 +312,8 @@ function CheckoutPage() {
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Endereço completo</h2>
                 <div className="text-sm text-primary">
-                  ✔ CEP {formatCEP(endereco.cep)} atendido{areaEntrega ? ` (${areaEntrega})` : ""} — taxa de entrega {formatBRL(taxaEntrega ?? 0)}
+                  ✔ CEP {formatCEP(endereco.cep)} atendido{areaEntrega ? ` (${areaEntrega})` : ""} —
+                  taxa de entrega {formatBRL(taxaEntrega ?? 0)}
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px]">
                   <Campo label="Rua">
@@ -397,6 +403,9 @@ function CheckoutPage() {
                   observacoes: obs || null,
                 }}
                 valorTotal={totalComFrete}
+                subtotal={total}
+                cupom={cupom}
+                onCupomChange={setCupom}
                 onCriado={() => {
                   setPedidoCriado(true);
                   setEditandoItens(false);
@@ -517,9 +526,15 @@ function CheckoutPage() {
                 <span className="text-muted-foreground">Entrega</span>
                 <span>{taxaEntrega === null ? "—" : formatBRL(taxaEntrega)}</span>
               </div>
+              {desconto > 0 && cupom && (
+                <div className="flex justify-between text-primary">
+                  <span>Desconto ({cupom.codigo})</span>
+                  <span>−{formatBRL(desconto)}</span>
+                </div>
+              )}
               <div className="flex justify-between pt-2 text-base font-bold">
                 <span>Total</span>
-                <span className="text-warm">{formatBRL(totalComFrete)}</span>
+                <span className="text-warm">{formatBRL(totalFinal)}</span>
               </div>
             </div>
           </aside>

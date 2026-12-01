@@ -22,6 +22,7 @@ const pedidoBaseSchema = z.object({
     .array(z.object({ produto_id: z.string().uuid(), quantidade: z.number().int().positive() }))
     .min(1),
   observacoes: z.string().optional().nullable(),
+  cupom: z.string().max(40).optional().nullable(),
 });
 
 const checkoutSchema = pedidoBaseSchema.extend({
@@ -158,5 +159,50 @@ export const confirmarPagamentoMercadoPago = createServerFn({ method: "POST" })
     return sincronizarPagamentoPedido({
       pedidoId: data.pedido_id,
       paymentId: data.payment_id,
+    });
+  });
+
+
+/**
+ * Prévia do cupom para o botão "Aplicar" do pagamento. O desconto é
+ * calculado com os preços do banco e revalidado ao criar o pedido.
+ */
+export const validarCupom = createServerFn({ method: "POST" })
+  .inputValidator((raw) =>
+    z
+      .object({
+        codigo: z.string().trim().min(1, "Digite o código do cupom.").max(40),
+        cliente: z.object({
+          email: z.string().email("Informe um e-mail válido."),
+          telefone: z.string(),
+          cpf: z.string(),
+        }),
+        itens: pedidoBaseSchema.shape.itens,
+      })
+      .parse(raw),
+  )
+  .handler(async ({ data }) => {
+    await limitarPagamento("cupom");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { avaliarCupom } = await import("@/lib/cupons.server");
+
+    const ids = [...new Set(data.itens.map((i) => i.produto_id))];
+    const { data: produtos, error } = await supabaseAdmin
+      .from("produtos")
+      .select("id, preco")
+      .in("id", ids);
+    if (error) throw new Error(error.message);
+    const preco = new Map((produtos ?? []).map((p) => [p.id, Number(p.preco)]));
+    const subtotal = Number(
+      data.itens.reduce((s, i) => s + (preco.get(i.produto_id) ?? 0) * i.quantidade, 0).toFixed(2),
+    );
+
+    return avaliarCupom(supabaseAdmin, {
+      codigo: data.codigo,
+      subtotal,
+      email: data.cliente.email,
+      telefone: data.cliente.telefone,
+      cpf: data.cliente.cpf,
+      userId: await resolveUserId(),
     });
   });
