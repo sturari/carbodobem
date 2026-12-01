@@ -186,10 +186,77 @@
   }
 }
 
+/* ---------- Animações de texto ---------- */
+@keyframes cdb-palavra {
+  from { transform: translateY(105%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes cdb-sublinhar {
+  to { background-size: 100% 0.14em; }
+}
+@keyframes cdb-foco {
+  from { opacity: 0; filter: blur(8px); letter-spacing: 0.06em; }
+  to { opacity: 1; filter: blur(0); letter-spacing: normal; }
+}
+@keyframes cdb-reflexo {
+  0%, 72% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(230%) skewX(-20deg); }
+}
+@keyframes cdb-revelar {
+  from { opacity: 0; transform: translateY(36px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Título palavra por palavra: cada palavra sobe de dentro de uma "janela". */
+.palavra-mascara {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* folga para acentos e letras com perna (ç, q, p) não serem cortados */
+  padding: 0.08em 0 0.14em;
+  margin: -0.08em 0 -0.14em;
+}
+.palavra {
+  display: inline-block;
+  animation: cdb-palavra 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+/* Sublinhado sálvia que se desenha sob o trecho em destaque. */
+.sublinhado-animado {
+  background-image: linear-gradient(var(--salvia), var(--salvia));
+  background-repeat: no-repeat;
+  background-position: 0 94%;
+  background-size: 0% 0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: cdb-sublinhar 0.9s cubic-bezier(0.6, 0, 0.2, 1) var(--d, 1100ms) forwards;
+}
+/* Frase que entra "focando" (de desfocada para nítida). */
+.anim-foco { animation: cdb-foco 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+/* Reflexo que passa de tempos em tempos (cupom). */
+/* vertical-align: com overflow hidden, um inline-block perde a linha de base
+   do texto e "sobe"; middle o mantém alinhado à frase. */
+.anim-reflexo { position: relative; overflow: hidden; vertical-align: middle; }
+.anim-reflexo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent);
+  animation: cdb-reflexo 4.5s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+/* Aparece ao entrar na tela (controlado pelo componente Revelar). */
+.revelar-escondido { opacity: 0; transform: translateY(36px) scale(0.97); }
+.revelar-visivel { animation: cdb-revelar 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .anim-entrada, .anim-etapa, .anim-flutuar, .anim-pop, .anim-brilho, .anim-revelar {
+  .anim-entrada, .anim-etapa, .anim-flutuar, .anim-pop, .anim-brilho, .anim-revelar,
+  .palavra, .anim-foco, .revelar-visivel, .anim-reflexo::after {
     animation: none !important;
   }
+  .revelar-escondido { opacity: 1; transform: none; }
+  .sublinhado-animado { animation: none; background-size: 100% 0.14em; }
 }
 
 /* ---------- Elemento gráfico da marca ----------

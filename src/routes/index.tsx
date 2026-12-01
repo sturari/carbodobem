@@ -10,6 +10,7 @@ import { ProdutoCard } from "@/components/ProdutoCard";
 import { listarProdutos } from "@/lib/produtos.functions";
 import { PRE_LANCAMENTO } from "@/lib/pre-lancamento";
 import { PratoDestaque, VideoPrimeiraVez } from "@/components/PreLancamento";
+import { Palavras, Revelar } from "@/components/Animacoes";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -53,35 +54,47 @@ function Home() {
                 Ultracongelamento artesanal
               </span>
             </div>
-            <h1
-              style={{ "--d": "100ms" } as React.CSSProperties}
-              className="anim-entrada mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl"
-            >
-              Comida de verdade, <span className="text-primary">na hora que você escolher.</span>
+            <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
+              <Palavras texto="Comida de verdade," atraso={100} />{" "}
+              <span
+                style={{ "--d": "1000ms" } as React.CSSProperties}
+                className="sublinhado-animado text-primary"
+              >
+                <Palavras texto="na hora que você escolher." inicio={3} atraso={100} />
+              </span>
             </h1>
             <p
-              style={{ "--d": "200ms" } as React.CSSProperties}
+              style={{ "--d": "550ms" } as React.CSSProperties}
               className="anim-entrada mt-4 text-lg text-muted-foreground whitespace-pre-line"
             >
               Refeições prontas ultracongeladas.{"\n"}
               Praticidade e satisfação — escolha, aqueça e aproveite.
             </p>
-            <div
-              style={{ "--d": "300ms" } as React.CSSProperties}
-              className="anim-entrada mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground"
-            >
-              <div className="flex items-center gap-1.5">
+            <div className="mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
+              <div
+                style={{ "--d": "700ms" } as React.CSSProperties}
+                className="anim-entrada flex items-center gap-1.5"
+              >
                 <MapPin className="h-4 w-4 text-primary" /> Entregas em Brasília
               </div>
-              <div className="flex items-center gap-1.5">
+              <div
+                style={{ "--d": "800ms" } as React.CSSProperties}
+                className="anim-entrada flex items-center gap-1.5"
+              >
                 <Clock className="h-4 w-4 text-primary" /> Agendamento por horário
               </div>
-              <div className="flex items-center gap-1.5">
+              <div
+                style={{ "--d": "900ms" } as React.CSSProperties}
+                className="anim-entrada flex items-center gap-1.5"
+              >
                 <Snowflake className="h-4 w-4 text-cold" /> Sabor preservado
               </div>
             </div>
             {PRE_LANCAMENTO && (
-              <div style={{ "--d": "420ms" } as React.CSSProperties} className="anim-entrada mt-10">
+              <div
+                style={{ "--d": "1000ms" } as React.CSSProperties}
+                className="anim-entrada mt-10"
+              >
                 <span className="inline-flex items-center gap-3 rounded-full bg-primary px-6 py-3 font-display text-2xl font-bold tracking-tight text-primary-foreground shadow-lg md:px-8 md:py-4 md:text-4xl">
                   <span className="relative flex h-3 w-3 md:h-4 md:w-4" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/70 motion-reduce:animate-none" />
@@ -90,18 +103,18 @@ function Home() {
                   Pré-lançamento
                 </span>
                 <p
-                  style={{ "--d": "560ms" } as React.CSSProperties}
-                  className="anim-entrada mt-4 font-display text-xl font-semibold text-primary md:text-2xl"
+                  style={{ "--d": "1250ms" } as React.CSSProperties}
+                  className="anim-foco mt-4 font-display text-xl font-semibold text-primary md:text-2xl"
                 >
                   Encomendas abertas para os primeiros clientes
                 </p>
                 <div
-                  style={{ "--d": "680ms" } as React.CSSProperties}
+                  style={{ "--d": "1500ms" } as React.CSSProperties}
                   className="anim-entrada mt-5 max-w-lg space-y-1.5"
                 >
                   <p className="text-base text-foreground md:text-lg">
                     Use o cupom{" "}
-                    <span className="mx-0.5 inline-block rounded-lg border-2 border-dashed border-primary/60 bg-secondary px-2.5 py-0.5 font-display font-bold tracking-wider text-primary">
+                    <span className="anim-reflexo mx-0.5 inline-block rounded-lg border-2 border-dashed border-primary/60 bg-secondary px-2.5 py-0.5 font-display font-bold tracking-wider text-primary">
                       CARBO10
                     </span>{" "}
                     e ganhe <strong className="text-primary">10% de desconto</strong>.
@@ -120,11 +133,13 @@ function Home() {
 
       {PRE_LANCAMENTO ? (
         <div className="bg-muted/60">
-          <section className="anim-revelar mx-auto max-w-6xl px-4 py-14 pb-20 md:py-20 md:pb-28">
-            <PratoDestaque
-              carregando={isLoading}
-              produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
-            />
+          <section className="mx-auto max-w-6xl px-4 py-14 pb-20 md:py-20 md:pb-28">
+            <Revelar>
+              <PratoDestaque
+                carregando={isLoading}
+                produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
+              />
+            </Revelar>
           </section>
         </div>
       ) : (
