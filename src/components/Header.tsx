@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 // Logo servido de public/principal-verde.jpg (antes ficava no armazenamento do Lovable).
 const LOGO_URL = "/principal-verde.jpg";
 const WHATSAPP_URL = "https://w.app/carbodobem";
+const WHATSAPP_NUMERO = "+55 61 99452-9009";
 
 function IconeWhatsApp({ className }: { className?: string }) {
   return (
@@ -62,6 +63,9 @@ export function Header({ whatsapp = false }: { whatsapp?: boolean }) {
             >
               <IconeWhatsApp className="h-5 w-5" />
               <span className="hidden sm:inline">Fale conosco</span>
+              <span className="hidden whitespace-nowrap border-l border-primary/30 pl-2 font-medium md:inline">
+                {WHATSAPP_NUMERO}
+              </span>
             </a>
           </div>
         )}
