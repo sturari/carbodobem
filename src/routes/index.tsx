@@ -176,6 +176,39 @@ function Home() {
                 <CardAmostra molho={MOLHOS[1]} />
               </Revelar>
             </div>
+
+            {/* Modo de preparo (só texto, conforme a embalagem) */}
+            <Revelar className="mx-auto mt-16 max-w-4xl md:mt-20">
+              <div className="rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-[0_24px_48px_-24px_rgba(11,74,61,0.45)] md:px-10 md:py-9">
+                <section aria-labelledby="preparo-conservar">
+                  <h3
+                    id="preparo-conservar"
+                    className="font-display text-2xl font-bold md:text-3xl"
+                  >
+                    Conservar no freezer
+                  </h3>
+                  <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                    Mantenha congelado a -18 °C ou menos até o momento do consumo.{" "}
+                    <strong className="font-bold text-white">
+                      Não deixe descongelando na geladeira ou em temperatura ambiente.
+                    </strong>{" "}
+                    Esta embalagem vai congelada do freezer direto para a panela.
+                  </p>
+                </section>
+                <hr className="my-6 border-0 border-t border-[var(--salvia)]/70 md:my-7" />
+                <section aria-labelledby="preparo-aquecer">
+                  <h3 id="preparo-aquecer" className="font-display text-2xl font-bold md:text-3xl">
+                    Aquecer na panela
+                  </h3>
+                  <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                    Mergulhe esta embalagem ainda congelada e{" "}
+                    <strong className="font-bold text-white">ainda fechada</strong> em uma panela
+                    com água fervente e conte 10 minutos. Após esse tempo, retire da água. Abra a
+                    embalagem e sirva.
+                  </p>
+                </section>
+              </div>
+            </Revelar>
           </section>
         </div>
       ) : (
