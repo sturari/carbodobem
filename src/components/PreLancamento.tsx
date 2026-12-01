@@ -69,14 +69,34 @@ export function PratoDestaque({
   // Quantidade escolhida por produto (um produto por molho).
   const [escolhas, setEscolhas] = useState<Record<string, number>>({});
   const [qtd, setQtd] = useState(1);
-  // A foto só aparece depois de carregar; até lá (ou se o arquivo ainda não
-  // existir) fica o espaço reservado "Foto em breve".
-  const [fotoOk, setFotoOk] = useState(false);
-  const fotoRef = useRef<HTMLImageElement>(null);
+  // Último molho escolhido (a foto continua nele depois de confirmar) e
+  // molho sob o mouse/foco (prévia da foto antes de clicar).
+  const [ultimoMolho, setUltimoMolho] = useState<string | null>(null);
+  const [previa, setPrevia] = useState<string | null>(null);
+
+  // Fotos: nhoque puro + uma por molho, empilhadas para trocar com fade.
+  const fotos = [
+    { chave: "base", src: PRATO_DESTAQUE.imagem, alt: PRATO_DESTAQUE.nome },
+    ...MOLHOS.map((m) => ({
+      chave: m.produtoId,
+      src: m.imagem,
+      alt: `${PRATO_DESTAQUE.nome} com ${m.nome.charAt(0).toLowerCase()}${m.nome.slice(1)}`,
+    })),
+  ];
+  const fotoAtiva =
+    (etapa.tipo === "molho" || etapa.tipo === "outro" ? previa : null) ??
+    (etapa.tipo === "quantidade" ? etapa.produtoId : etapa.tipo === "outro" ? ultimoMolho : null) ??
+    "base";
+  // Fotos já carregadas (até carregar, ou se o arquivo faltar, fica o espaço reservado).
+  const [carregadas, setCarregadas] = useState<Set<string>>(new Set());
+  const marcarCarregada = (chave: string) =>
+    setCarregadas((s) => (s.has(chave) ? s : new Set(s).add(chave)));
+  const fotosRef = useRef<Record<string, HTMLImageElement | null>>({});
   useEffect(() => {
-    // Imagem que terminou de carregar antes da página ficar interativa.
-    const img = fotoRef.current;
-    if (img?.complete && img.naturalWidth > 0) setFotoOk(true);
+    // Imagens que terminaram de carregar antes da página ficar interativa.
+    for (const [chave, img] of Object.entries(fotosRef.current)) {
+      if (img?.complete && img.naturalWidth > 0) marcarCarregada(chave);
+    }
   }, []);
 
   const opcoes = MOLHOS.map((m, i) => ({
@@ -97,6 +117,8 @@ export function PratoDestaque({
   );
 
   function escolherMolho(produtoId: string) {
+    setUltimoMolho(produtoId);
+    setPrevia(null);
     setQtd(1);
     setEtapa({ tipo: "quantidade", produtoId });
   }
@@ -107,6 +129,8 @@ export function PratoDestaque({
   }
 
   function recomecar() {
+    setUltimoMolho(null);
+    setPrevia(null);
     setEscolhas({});
     setEtapa({ tipo: "inicio" });
   }
@@ -179,6 +203,10 @@ export function PratoDestaque({
               type="button"
               disabled={!disponivel(o)}
               onClick={() => escolherMolho(o.produtoId)}
+              onMouseEnter={() => setPrevia(o.produtoId)}
+              onMouseLeave={() => setPrevia(null)}
+              onFocus={() => setPrevia(o.produtoId)}
+              onBlur={() => setPrevia(null)}
               style={{ "--d": `${80 + i * 90}ms` } as CSSProperties}
               className={`anim-etapa ${estiloJanela}`}
             >
@@ -256,17 +284,25 @@ export function PratoDestaque({
         {resumo}
         {restantes.length > 0 && (
           <>
-            <p className="text-center font-display font-bold text-primary">
-              Quer pedir também o outro molho?
-            </p>
+            <div className="text-center">
+              <p className="font-display font-bold text-primary">Quer pedir também outra opção?</p>
+              <p className="text-xs text-muted-foreground">
+                Mais um gnocchi artesanal, com o outro molho.
+              </p>
+            </div>
             {restantes.map((o) => (
               <button
                 key={o.produtoId}
                 type="button"
                 onClick={() => escolherMolho(o.produtoId)}
+                onMouseEnter={() => setPrevia(o.produtoId)}
+                onMouseLeave={() => setPrevia(null)}
+                onFocus={() => setPrevia(o.produtoId)}
+                onBlur={() => setPrevia(null)}
                 className={estiloJanela}
               >
-                {o.numero}. {o.nome}
+                {o.numero}. Gnocchi com {o.nome.charAt(0).toLowerCase()}
+                {o.nome.slice(1)}
               </button>
             ))}
           </>
@@ -289,20 +325,29 @@ export function PratoDestaque({
         className={`${etapa.tipo === "inicio" ? "anim-flutuar" : ""} overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_48px_-24px_rgba(11,74,61,0.3)] transition-shadow duration-300 hover:shadow-[0_28px_56px_-24px_rgba(11,74,61,0.4)]`}
       >
         <div className="relative aspect-[16/10] bg-muted">
-          {!fotoOk && (
+          {!carregadas.has(fotoAtiva) && (
             <div className="anim-brilho absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <ImageIcon className="h-8 w-8" />
               <span className="text-sm">Foto em breve</span>
             </div>
           )}
-          <img
-            ref={fotoRef}
-            src={PRATO_DESTAQUE.imagem}
-            alt={fotoOk ? PRATO_DESTAQUE.nome : ""}
-            onLoad={() => setFotoOk(true)}
-            onError={() => setFotoOk(false)}
-            className={`h-full w-full object-cover transition-opacity duration-700 ${fotoOk ? "opacity-100" : "invisible opacity-0"}`}
-          />
+          {fotos.map((f) => {
+            const ativa = f.chave === fotoAtiva && carregadas.has(f.chave);
+            return (
+              <img
+                key={f.chave}
+                ref={(el) => {
+                  fotosRef.current[f.chave] = el;
+                }}
+                src={f.src}
+                alt={ativa ? f.alt : ""}
+                aria-hidden={!ativa}
+                decoding="async"
+                onLoad={() => marcarCarregada(f.chave)}
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${ativa ? "opacity-100" : "opacity-0"}`}
+              />
+            );
+          })}
         </div>
 
         <div className="space-y-4 p-5">

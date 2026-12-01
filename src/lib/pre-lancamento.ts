@@ -16,16 +16,22 @@ export const PRATO_DESTAQUE = {
   nome: "Gnocchi artesanal",
   /** Preço exibido enquanto os produtos não carregam do banco. */
   precoExibido: 45,
-  /**
-   * Foto do prato. Para preencher depois, envie o arquivo para
-   * public/gnocchi-artesanal.jpg — sem o arquivo, aparece o espaço reservado.
-   */
-  imagem: "/gnocchi-artesanal.jpg",
+  /** Foto do nhoque sem molho (antes de escolher). Arquivos em public/pratos/. */
+  imagem: "/pratos/gnocchi.webp",
 };
 
+/** Cada molho tem a foto do prato pronto, mostrada ao escolher a opção. */
 export const MOLHOS = [
-  { produtoId: "bd98eddb-5bc4-4c09-b463-1a6e105e6ab6", nome: "Ragu italiano de carne moída" },
-  { produtoId: "9cba67e7-ff11-4845-993a-ec9ddb45649d", nome: "Funghi e shitake ao vinho branco" },
+  {
+    produtoId: "bd98eddb-5bc4-4c09-b463-1a6e105e6ab6",
+    nome: "Ragu italiano de carne moída",
+    imagem: "/pratos/gnocchi-ragu.webp",
+  },
+  {
+    produtoId: "9cba67e7-ff11-4845-993a-ec9ddb45649d",
+    nome: "Funghi e shitake ao vinho branco",
+    imagem: "/pratos/gnocchi-funghi.webp",
+  },
 ] as const;
 
 export const VIDEO_PRIMEIRA_VEZ = {
