@@ -13,6 +13,9 @@ export const LOJA_RETIRADA = {
   uf: "DF",
 } as const;
 
+/** Localização da loja no Google Maps. */
+export const MAPA_LOJA_URL = "https://maps.app.goo.gl/21P5SikSGVMpGzme9";
+
 export const MARCA_RETIRADA = "[RETIRADA NA LOJA]";
 
 export const ENDERECO_LOJA_TEXTO =

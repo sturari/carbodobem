@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useState } from "react";
-import { ArrowLeft, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
 import { listaEmTexto } from "@/lib/frete";
 import { IconeMarca } from "@/components/IconeMarca";
-import { ENDERECO_LOJA_TEXTO, LOJA_RETIRADA } from "@/lib/retirada";
+import { ENDERECO_LOJA_TEXTO, LOJA_RETIRADA, MAPA_LOJA_URL } from "@/lib/retirada";
 import { type ItemCarrinho, useCart } from "@/lib/cart-store";
 import { formatBRL, formatCEP, formatCPF, formatTelefone } from "@/lib/format";
 import { PagamentoMP } from "@/components/PagamentoMP";
@@ -357,15 +357,25 @@ function CheckoutPage() {
                 </div>
 
                 {retirada ? (
-                  <div className="space-y-2 rounded-2xl bg-secondary px-4 py-4 text-primary">
+                  <a
+                    href={MAPA_LOJA_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Abrir no mapa: ${ENDERECO_LOJA_TEXTO}`}
+                    className="block space-y-2 rounded-2xl border-2 border-transparent bg-secondary px-4 py-4 text-primary transition hover:border-primary/50"
+                  >
                     <p className="flex items-center gap-2 font-display font-semibold">
                       <MapPin className="h-5 w-5 shrink-0" /> Retire no Lago Norte
+                      <ExternalLink className="ml-auto h-4 w-4 shrink-0" aria-hidden="true" />
                     </p>
                     <p className="text-sm text-foreground">{ENDERECO_LOJA_TEXTO}</p>
+                    <p className="text-xs font-semibold underline underline-offset-2">
+                      Ver no mapa
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       Você escolhe o horário da retirada na próxima etapa.
                     </p>
-                  </div>
+                  </a>
                 ) : (
                   <>
                     <div className="flex items-center gap-3 rounded-2xl bg-secondary px-3 py-3 text-primary">
