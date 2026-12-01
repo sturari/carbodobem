@@ -81,6 +81,12 @@ function Home() {
                   </span>
                   Pré-lançamento
                 </span>
+                <p
+                  style={{ "--d": "560ms" } as React.CSSProperties}
+                  className="anim-entrada mt-4 font-display text-xl font-semibold text-primary md:text-2xl"
+                >
+                  Encomendas abertas para os primeiros clientes
+                </p>
               </div>
             )}
           </div>
