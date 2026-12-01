@@ -56,9 +56,11 @@ function descreverProblema(p: ProblemaZod): string {
   if (p.code === "too_small" && p.exact && p.minimum) {
     return `O campo ${alvo} deve ter ${p.minimum} dígitos.`;
   }
-  if (p.code === "too_small") return `Preencha ${campo ? `o campo ${campo}` : "todos os campos obrigatórios"}.`;
+  if (p.code === "too_small")
+    return `Preencha ${campo ? `o campo ${campo}` : "todos os campos obrigatórios"}.`;
   if (p.code === "too_big") return `O campo ${alvo} está longo demais.`;
-  if (p.code === "invalid_type") return `Preencha ${campo ? `o campo ${campo}` : "todos os campos obrigatórios"}.`;
+  if (p.code === "invalid_type")
+    return `Preencha ${campo ? `o campo ${campo}` : "todos os campos obrigatórios"}.`;
   return campo ? `Confira o campo ${campo}.` : GENERICA;
 }
 
@@ -86,10 +88,19 @@ export function mensagemErro(erro: unknown, padrao = "Algo deu errado. Tente nov
   // Mensagens em inglês do login/cadastro (Supabase Auth).
   const auth: Array<[RegExp, string]> = [
     [/invalid login credentials/i, "E-mail ou senha incorretos."],
-    [/user already registered|already been registered/i, "Este e-mail já tem cadastro. Entre com a sua senha."],
-    [/email not confirmed/i, "Confirme seu e-mail antes de entrar: veja sua caixa de entrada (e o spam)."],
+    [
+      /user already registered|already been registered/i,
+      "Este e-mail já tem cadastro. Entre com a sua senha.",
+    ],
+    [
+      /email not confirmed/i,
+      "Confirme seu e-mail antes de entrar: veja sua caixa de entrada (e o spam).",
+    ],
     [/password should be at least/i, "A senha deve ter pelo menos 6 caracteres."],
-    [/(rate limit|too many requests|security purposes)/i, "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo."],
+    [
+      /(rate limit|too many requests|security purposes)/i,
+      "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.",
+    ],
     [/unable to validate email|invalid email|valid email/i, "Informe um e-mail válido."],
     [/signup.*disabled|signups not allowed/i, "Cadastros indisponíveis no momento."],
   ];

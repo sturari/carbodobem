@@ -51,21 +51,35 @@ describe("mensagemErro", () => {
     expect(mensagemErro(new Error(zodCep))).toBe("O campo CEP deve ter 8 dígitos.");
   });
   it("usa a mensagem em português do schema quando existe", () => {
-    const e = new Error('[{"code":"too_small","message":"Informe um CEP com 8 números.","path":["cep"]}]');
+    const e = new Error(
+      '[{"code":"too_small","message":"Informe um CEP com 8 números.","path":["cep"]}]',
+    );
     expect(mensagemErro(e)).toBe("Informe um CEP com 8 números.");
   });
   it("e-mail inválido e campo vazio", () => {
     expect(
-      mensagemErro(new Error('[{"validation":"email","code":"invalid_string","message":"Invalid email","path":["cliente","email"]}]')),
+      mensagemErro(
+        new Error(
+          '[{"validation":"email","code":"invalid_string","message":"Invalid email","path":["cliente","email"]}]',
+        ),
+      ),
     ).toBe("Informe um e-mail válido.");
     expect(
-      mensagemErro(new Error('[{"code":"too_small","minimum":2,"type":"string","message":"String must contain at least 2 character(s)","path":["cliente","nome"]}]')),
+      mensagemErro(
+        new Error(
+          '[{"code":"too_small","minimum":2,"type":"string","message":"String must contain at least 2 character(s)","path":["cliente","nome"]}]',
+        ),
+      ),
     ).toBe("Preencha o campo nome.");
   });
   it("traduz erros de login do Supabase", () => {
-    expect(mensagemErro(new Error("Invalid login credentials"))).toBe("E-mail ou senha incorretos.");
+    expect(mensagemErro(new Error("Invalid login credentials"))).toBe(
+      "E-mail ou senha incorretos.",
+    );
     expect(mensagemErro(new Error("User already registered"))).toMatch(/já tem cadastro/);
-    expect(mensagemErro(new Error("Password should be at least 6 characters."))).toMatch(/6 caracteres/);
+    expect(mensagemErro(new Error("Password should be at least 6 characters."))).toMatch(
+      /6 caracteres/,
+    );
   });
   it("JSON quebrado ou vazio cai no texto padrão", () => {
     expect(mensagemErro(new Error("[oops"), "padrão")).toBe("padrão");
@@ -73,7 +87,9 @@ describe("mensagemErro", () => {
     expect(mensagemErro(new Error("[]"))).toBe("Confira os dados informados e tente novamente.");
   });
   it("mensagens normais passam e falha de rede é amigável", () => {
-    expect(mensagemErro(new Error("Produto sem estoque: Gnocchi"))).toBe("Produto sem estoque: Gnocchi");
+    expect(mensagemErro(new Error("Produto sem estoque: Gnocchi"))).toBe(
+      "Produto sem estoque: Gnocchi",
+    );
     expect(mensagemErro(new Error("Failed to fetch"))).toMatch(/Sem conexão/);
   });
 });
