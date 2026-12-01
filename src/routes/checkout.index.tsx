@@ -68,6 +68,7 @@ function CheckoutPage() {
     setCepInput,
     taxaEntrega,
     setTaxaEntrega,
+    areaEntrega,
     endereco,
     setEndereco,
     horario,
@@ -306,7 +307,7 @@ function CheckoutPage() {
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Endereço completo</h2>
                 <div className="text-sm text-primary">
-                  ✔ CEP {formatCEP(endereco.cep)} atendido — taxa {formatBRL(taxaEntrega ?? 0)}
+                  ✔ CEP {formatCEP(endereco.cep)} atendido{areaEntrega ? ` (${areaEntrega})` : ""} — taxa de entrega {formatBRL(taxaEntrega ?? 0)}
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px]">
                   <Campo label="Rua">

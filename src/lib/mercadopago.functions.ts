@@ -3,13 +3,13 @@ import { z } from "zod";
 
 const pedidoBaseSchema = z.object({
   cliente: z.object({
-    nome: z.string().min(2),
-    telefone: z.string().min(10),
-    email: z.string().email(),
-    cpf: z.string().length(11),
+    nome: z.string().min(2, "Informe seu nome completo."),
+    telefone: z.string().min(10, "Informe um telefone com DDD."),
+    email: z.string().email("Informe um e-mail válido."),
+    cpf: z.string().length(11, "Informe um CPF com 11 números."),
   }),
   endereco: z.object({
-    cep: z.string().length(8),
+    cep: z.string().length(8, "Informe um CEP com 8 números."),
     rua: z.string().min(1),
     numero: z.string().min(1),
     complemento: z.string().optional().nullable(),

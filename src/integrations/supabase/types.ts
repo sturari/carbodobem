@@ -21,6 +21,7 @@ export type Database = {
           cep_inicio: string
           created_at: string
           descricao: string | null
+          regiao: string | null
           id: string
           taxa_entrega: number
         }
@@ -30,6 +31,7 @@ export type Database = {
           cep_inicio: string
           created_at?: string
           descricao?: string | null
+          regiao?: string | null
           id?: string
           taxa_entrega?: number
         }
@@ -39,6 +41,7 @@ export type Database = {
           cep_inicio?: string
           created_at?: string
           descricao?: string | null
+          regiao?: string | null
           id?: string
           taxa_entrega?: number
         }

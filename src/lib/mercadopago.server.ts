@@ -128,7 +128,8 @@ async function buscarAreaEntrega(supa: SupabaseAdmin, cep: string) {
     .select("cep_inicio, cep_fim, taxa_entrega")
     .eq("ativo", true);
   if (error) throw new Error(error.message);
-  const area = (areas ?? []).find((a) => cep >= a.cep_inicio && cep <= a.cep_fim);
+  const { encontrarArea } = await import("@/lib/frete");
+  const area = encontrarArea(cep, areas ?? []);
   if (!area) throw new Error("CEP fora da área de cobertura.");
   return area;
 }

@@ -279,3 +279,82 @@ export const sincronizarPedidoMP = createServerFn({ method: "POST" })
     });
   });
 
+
+
+// ============ FRETE (faixas de CEP) ============
+
+const cep8 = z
+  .string()
+  .transform((v) => v.replace(/\D/g, ""))
+  .pipe(z.string().length(8, "O CEP precisa ter 8 números."));
+
+const areaSchema = z.object({
+  regiao: z.string().trim().min(1, "Informe o nome da região.").max(80),
+  descricao: z.string().trim().max(120).optional().nullable(),
+  cep_inicio: cep8,
+  cep_fim: cep8,
+  taxa_entrega: z
+    .number({ message: "Informe o valor do frete." })
+    .min(0, "O frete não pode ser negativo.")
+    .max(500, "O frete máximo é R$ 500,00."),
+  ativo: z.boolean(),
+});
+
+// Usa a service role (depois de conferir que é admin): a tabela só expõe ao
+// público as faixas ativas, e o painel precisa ver e editar todas.
+export const listarAreasAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("areas_cobertura")
+      .select("id, regiao, descricao, cep_inicio, cep_fim, taxa_entrega, ativo")
+      .order("cep_inicio", { ascending: true });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const criarAreaAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) =>
+    areaSchema
+      .refine((a) => a.cep_inicio <= a.cep_fim, {
+        message: "O CEP inicial deve ser menor ou igual ao final.",
+        path: ["cep_fim"],
+      })
+      .parse(raw),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("areas_cobertura").insert({
+      ...data,
+      descricao: data.descricao || data.regiao,
+    });
+    if (error) {
+      if (error.code === "23505") throw new Error("Já existe uma faixa com esse CEP inicial e final.");
+      throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const atualizarAreaAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        taxa_entrega: areaSchema.shape.taxa_entrega.optional(),
+        ativo: z.boolean().optional(),
+      })
+      .parse(raw),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { id, ...updates } = data;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("areas_cobertura").update(updates).eq("id", id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

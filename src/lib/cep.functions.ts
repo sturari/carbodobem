@@ -2,9 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { encontrarArea, regioesAtendidas } from "@/lib/frete";
 
 const cepSchema = z.object({
-  cep: z.string().transform((v) => v.replace(/\D/g, "")).pipe(z.string().length(8)),
+  cep: z
+    .string()
+    .transform((v) => v.replace(/\D/g, ""))
+    .pipe(z.string().length(8, "Informe um CEP com 8 números.")),
 });
 
 export const validarCEP = createServerFn({ method: "POST" })
@@ -18,16 +22,18 @@ export const validarCEP = createServerFn({ method: "POST" })
 
     const { data: areas, error } = await supa
       .from("areas_cobertura")
-      .select("id, descricao, cep_inicio, cep_fim, taxa_entrega")
+      .select("id, descricao, regiao, cep_inicio, cep_fim, taxa_entrega")
       .eq("ativo", true);
     if (error) throw new Error(error.message);
 
-    const match = (areas ?? []).find(
-      (a) => data.cep >= a.cep_inicio && data.cep <= a.cep_fim,
-    );
+    const match = encontrarArea(data.cep, areas ?? []);
 
     if (!match) {
-      return { atende: false as const, cep: data.cep };
+      return {
+        atende: false as const,
+        cep: data.cep,
+        regioes: regioesAtendidas(areas ?? []),
+      };
     }
 
     // Consulta ViaCEP em paralelo para preencher endereço
@@ -64,7 +70,7 @@ export const validarCEP = createServerFn({ method: "POST" })
       atende: true as const,
       cep: data.cep,
       taxa_entrega: Number(match.taxa_entrega),
-      area: match.descricao,
+      area: match.regiao || match.descricao,
       endereco,
     };
   });

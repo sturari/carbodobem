@@ -4,16 +4,20 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  atualizarAreaAdmin,
   atualizarProduto,
   atualizarStatusPedido,
+  criarAreaAdmin,
   criarProduto,
+  listarAreasAdmin,
   listarPedidosAdmin,
   listarProdutosAdmin,
   reembolsarPedido,
   sincronizarPedidoMP,
   verificarAdmin,
 } from "@/lib/admin.functions";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatCEP } from "@/lib/format";
+import { mensagemErro } from "@/lib/erros";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -45,7 +49,7 @@ const STATUS_LABEL: Record<StatusPedido, string> = {
 };
 
 
-type Tab = "pedidos" | "produtos";
+type Tab = "pedidos" | "produtos" | "frete";
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -107,7 +111,7 @@ function AdminPage() {
         </div>
 
         <div className="mb-6 flex gap-2 border-b border-border">
-          {(["pedidos", "produtos"] as Tab[]).map((t) => (
+          {(["pedidos", "produtos", "frete"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -122,7 +126,7 @@ function AdminPage() {
           ))}
         </div>
 
-        {tab === "pedidos" ? <PedidosTab /> : <ProdutosTab />}
+        {tab === "pedidos" ? <PedidosTab /> : tab === "produtos" ? <ProdutosTab /> : <FreteTab />}
       </div>
     </div>
   );
@@ -152,7 +156,7 @@ function PedidosTab() {
       qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
       alert("Reembolso solicitado com sucesso no Mercado Pago.");
     },
-    onError: (e: Error) => alert(e.message),
+    onError: (e: Error) => alert(mensagemErro(e)),
   });
 
   const syncMut = useMutation({
@@ -161,7 +165,7 @@ function PedidosTab() {
       qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
       alert(`Status sincronizado com o Mercado Pago: ${res.status}`);
     },
-    onError: (e: Error) => alert(e.message),
+    onError: (e: Error) => alert(mensagemErro(e)),
   });
 
   if (pedidosQ.isLoading)
@@ -347,7 +351,7 @@ function ProdutosTab() {
       setEditing(null);
       setErr(null);
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(mensagemErro(e)),
   });
 
   const updateMut = useMutation({
@@ -358,7 +362,7 @@ function ProdutosTab() {
       setEditing(null);
       setErr(null);
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(mensagemErro(e)),
   });
 
   const toggleAtivoMut = useMutation({
@@ -683,5 +687,200 @@ function Field({
       <span className="mb-1 block font-medium">{label}</span>
       {children}
     </label>
+  );
+}
+
+
+// ============ ABA FRETE ============
+
+type AreaRow = {
+  id: string;
+  regiao: string | null;
+  descricao: string | null;
+  cep_inicio: string;
+  cep_fim: string;
+  taxa_entrega: number | string;
+  ativo: boolean;
+};
+
+function FreteTab() {
+  const listFn = useServerFn(listarAreasAdmin);
+  const updateFn = useServerFn(atualizarAreaAdmin);
+  const createFn = useServerFn(criarAreaAdmin);
+  const qc = useQueryClient();
+  const [err, setErr] = useState<string | null>(null);
+  // Valores digitados e ainda não salvos, por faixa.
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
+  const [nova, setNova] = useState({ regiao: "", cep_inicio: "", cep_fim: "", taxa: "" });
+
+  const areasQ = useQuery({ queryKey: ["admin-areas"], queryFn: () => listFn() });
+  const areas = (areasQ.data ?? []) as AreaRow[];
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-areas"] });
+
+  const updateMut = useMutation({
+    mutationFn: (p: { id: string; taxa_entrega?: number; ativo?: boolean }) => updateFn({ data: p }),
+    onSuccess: (_r, vars) => {
+      setErr(null);
+      setRascunho((r) => {
+        const { [vars.id]: _descartado, ...resto } = r;
+        return resto;
+      });
+      refresh();
+    },
+    onError: (e: Error) => setErr(mensagemErro(e)),
+  });
+
+  const createMut = useMutation({
+    mutationFn: (p: any) => createFn({ data: p }),
+    onSuccess: () => {
+      setErr(null);
+      setNova({ regiao: "", cep_inicio: "", cep_fim: "", taxa: "" });
+      refresh();
+    },
+    onError: (e: Error) => setErr(mensagemErro(e)),
+  });
+
+  const salvarTaxa = (a: AreaRow) => {
+    const valor = Number((rascunho[a.id] ?? "").replace(",", "."));
+    if (!Number.isFinite(valor) || valor < 0) {
+      setErr("Informe um valor de frete válido (ex.: 20 ou 20,50).");
+      return;
+    }
+    updateMut.mutate({ id: a.id, taxa_entrega: valor });
+  };
+
+  const adicionar = (e: React.FormEvent) => {
+    e.preventDefault();
+    const taxa = Number(nova.taxa.replace(",", "."));
+    if (!Number.isFinite(taxa) || nova.taxa.trim() === "") {
+      setErr("Informe o valor do frete (ex.: 20 ou 20,50).");
+      return;
+    }
+    createMut.mutate({
+      regiao: nova.regiao,
+      cep_inicio: nova.cep_inicio,
+      cep_fim: nova.cep_fim,
+      taxa_entrega: taxa,
+      ativo: true,
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        O frete é cobrado pela região do CEP de entrega. Se um CEP couber em mais de uma faixa,
+        vale a faixa mais estreita. CEPs fora de qualquer faixa ativa não são atendidos.
+      </p>
+
+      {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</div>}
+
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="px-3 py-2">Região</th>
+              <th className="px-3 py-2">Faixa de CEP</th>
+              <th className="px-3 py-2">Frete (R$)</th>
+              <th className="px-3 py-2">Ativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {areasQ.isLoading && (
+              <tr>
+                <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
+                  Carregando...
+                </td>
+              </tr>
+            )}
+            {areas.map((a) => {
+              const editado = rascunho[a.id] !== undefined;
+              return (
+                <tr key={a.id} className={`border-t border-border ${a.ativo ? "" : "opacity-50"}`}>
+                  <td className="px-3 py-2 font-medium">
+                    {a.regiao || a.descricao}
+                    {a.descricao && a.regiao && a.descricao !== a.regiao && (
+                      <span className="block text-xs font-normal text-muted-foreground">{a.descricao}</span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                    {formatCEP(a.cep_inicio)} a {formatCEP(a.cep_fim)}
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        inputMode="decimal"
+                        aria-label={`Frete de ${a.regiao || a.descricao}`}
+                        className="w-24 rounded-md border border-input bg-background px-2 py-1"
+                        value={rascunho[a.id] ?? String(Number(a.taxa_entrega).toFixed(2)).replace(".", ",")}
+                        onChange={(e) => setRascunho((r) => ({ ...r, [a.id]: e.target.value }))}
+                      />
+                      {editado && (
+                        <button
+                          type="button"
+                          onClick={() => salvarTaxa(a)}
+                          disabled={updateMut.isPending}
+                          className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                        >
+                          Salvar
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Faixa ${a.regiao || a.descricao} ativa`}
+                      checked={a.ativo}
+                      disabled={updateMut.isPending}
+                      onChange={(e) => updateMut.mutate({ id: a.id, ativo: e.target.checked })}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <form onSubmit={adicionar} className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <h3 className="font-semibold">Nova faixa</h3>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <input
+            placeholder="Região (ex.: Taguatinga)"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.regiao}
+            onChange={(e) => setNova({ ...nova, regiao: e.target.value })}
+          />
+          <input
+            placeholder="CEP inicial"
+            inputMode="numeric"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.cep_inicio}
+            onChange={(e) => setNova({ ...nova, cep_inicio: formatCEP(e.target.value) })}
+          />
+          <input
+            placeholder="CEP final"
+            inputMode="numeric"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.cep_fim}
+            onChange={(e) => setNova({ ...nova, cep_fim: formatCEP(e.target.value) })}
+          />
+          <input
+            placeholder="Frete (R$)"
+            inputMode="decimal"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.taxa}
+            onChange={(e) => setNova({ ...nova, taxa: e.target.value })}
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={createMut.isPending}
+          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          {createMut.isPending ? "Adicionando..." : "Adicionar faixa"}
+        </button>
+      </form>
+    </div>
   );
 }

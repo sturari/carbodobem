@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatBRL } from "@/lib/format";
+import { mensagemErro } from "@/lib/erros";
 import {
   calcularOpcoesParcelas,
   MIN_PARCELAMENTO_BRL,
@@ -320,7 +321,7 @@ function FluxoPix({
         setStatus(r.status);
         onPedidoCriado?.(r.pedido_id);
       } catch (e) {
-        setErro(e instanceof Error ? e.message : "Erro ao gerar Pix.");
+        setErro(mensagemErro(e, "Erro ao gerar Pix."));
         submissaoRef.current = false;
       } finally {
         setCarregando(false);
@@ -407,7 +408,7 @@ function FluxoPix({
       setStatus(r.status);
       setAgora(Date.now());
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível gerar um novo Pix.");
+      setErro(mensagemErro(e, "Não foi possível gerar um novo Pix."));
     } finally {
       setRegerando(false);
     }
@@ -617,7 +618,7 @@ function FluxoCartao({
         if (!window.MercadoPago) throw new Error("SDK do Mercado Pago não carregou.");
         setMp(new window.MercadoPago(publicKey, { locale: "pt-BR" }));
       } catch (e) {
-        setErroSdk(e instanceof Error ? e.message : "Erro carregando pagamento.");
+        setErroSdk(mensagemErro(e, "Erro carregando pagamento."));
       } finally {
         setCarregandoSdk(false);
       }
@@ -718,7 +719,7 @@ function FluxoCartao({
         setErro("Pagamento recusado pela operadora. Tente outro cartão.");
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao processar cartão.");
+      setErro(mensagemErro(e, "Erro ao processar cartão."));
     } finally {
       setProcessando(false);
     }
@@ -934,7 +935,7 @@ function FluxoRedirect({
         /* usuário clica no link */
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao iniciar pagamento.");
+      setErro(mensagemErro(e, "Erro ao iniciar pagamento."));
       submissaoRef.current = false;
     } finally {
       setCarregando(false);

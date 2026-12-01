@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isCPFValido, onlyDigits } from "@/lib/format";
 import { validarCEP } from "@/lib/cep.functions";
+import { listaEmTexto } from "@/lib/frete";
+import { mensagemErro } from "@/lib/erros";
 
 export interface ClienteState {
   nome: string;
@@ -46,6 +48,8 @@ export function useCheckoutForm() {
   const [emailConfirm, setEmailConfirm] = useState("");
   const [cepInput, setCepInput] = useState("");
   const [taxaEntrega, setTaxaEntrega] = useState<number | null>(null);
+  // Região de entrega encontrada para o CEP (ex.: "Águas Claras").
+  const [areaEntrega, setAreaEntrega] = useState<string | null>(null);
   const [endereco, setEndereco] = useState<EnderecoState>(enderecoVazio);
   const [horario, setHorario] = useState("");
   const [obs, setObs] = useState("");
@@ -78,12 +82,23 @@ export function useCheckoutForm() {
     setCarregando(true);
     try {
       const cepDigits = onlyDigits(cepInput);
+      if (cepDigits.length !== 8) {
+        setErro("Informe o CEP completo, com 8 números.");
+        return false;
+      }
       const res = await fnValidarCEP({ data: { cep: cepDigits } });
       if (!res.atende) {
-        setErro("Puxa! Ainda não entregamos nesse CEP.");
+        setTaxaEntrega(null);
+        setAreaEntrega(null);
+        setErro(
+          res.regioes.length > 0
+            ? `Puxa! Ainda não entregamos nesse CEP. Hoje atendemos ${listaEmTexto(res.regioes)}.`
+            : "Puxa! Ainda não entregamos nesse CEP.",
+        );
         return false;
       }
       setTaxaEntrega(res.taxa_entrega);
+      setAreaEntrega(res.area ?? null);
       setEndereco((p) => ({
         ...p,
         cep: res.cep,
@@ -94,7 +109,7 @@ export function useCheckoutForm() {
       }));
       return true;
     } catch (e: unknown) {
-      setErro(e instanceof Error ? e.message : "Erro ao validar CEP.");
+      setErro(mensagemErro(e, "Não foi possível validar o CEP agora. Tente novamente."));
       return false;
     } finally {
       setCarregando(false);
@@ -136,6 +151,7 @@ export function useCheckoutForm() {
     setCepInput,
     taxaEntrega,
     setTaxaEntrega,
+    areaEntrega,
     endereco,
     setEndereco,
     horario,
