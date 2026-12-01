@@ -424,11 +424,11 @@ export function PratoDestaque({
 
 /**
  * Card de amostra (sem compra) com a foto do prato pronto e um botão que abre
- * os ingredientes. Fica ao lado do card de compra.
+ * o texto "Sobre o prato". Fica ao lado do card de compra.
  */
 export function CardAmostra({ molho }: { molho: Molho }) {
   const [aberto, setAberto] = useState(false);
-  const idPainel = `ingredientes-${molho.produtoId}`;
+  const idPainel = `sobre-${molho.produtoId}`;
   const titulo = `${PRATO_DESTAQUE.nome} com ${molho.nome.charAt(0).toLowerCase()}${molho.nome.slice(1)}`;
 
   return (
@@ -451,7 +451,7 @@ export function CardAmostra({ molho }: { molho: Molho }) {
           aria-controls={idPainel}
           className="mt-3 flex w-full items-center justify-between rounded-xl bg-muted px-3 py-2 text-sm font-semibold text-primary transition hover:bg-secondary"
         >
-          Ingredientes
+          Sobre o prato
           <ChevronDown
             className={`h-5 w-5 transition-transform duration-300 ${aberto ? "rotate-180" : ""}`}
             aria-hidden="true"
@@ -464,14 +464,17 @@ export function CardAmostra({ molho }: { molho: Molho }) {
         >
           <div className="overflow-hidden">
             <div className="px-1 pt-3 text-sm text-muted-foreground">
-              {molho.ingredientes.length > 0 ? (
-                <ul className="list-disc space-y-1 pl-5">
-                  {molho.ingredientes.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
+              {molho.sobre.trim() ? (
+                <div className="space-y-2">
+                  {molho.sobre
+                    .trim()
+                    .split(/\n\s*\n/)
+                    .map((par) => (
+                      <p key={par}>{par}</p>
+                    ))}
+                </div>
               ) : (
-                <p>Lista de ingredientes em breve.</p>
+                <p>Descrição do prato em breve.</p>
               )}
             </div>
           </div>

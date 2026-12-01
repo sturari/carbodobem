@@ -26,10 +26,10 @@ export type Molho = {
   /** Foto do prato pronto com este molho (card de compra e card de amostra). */
   imagem: string;
   /**
-   * Ingredientes mostrados no card de amostra (botão "Ingredientes").
-   * Lista vazia = aparece "Em breve".
+   * Texto "Sobre o prato" do card de amostra (botão com seta em V).
+   * Parágrafos separados por linha em branco; vazio = aparece "Em breve".
    */
-  ingredientes: string[];
+  sobre: string;
 };
 
 export const MOLHOS: Molho[] = [
@@ -37,13 +37,13 @@ export const MOLHOS: Molho[] = [
     produtoId: "bd98eddb-5bc4-4c09-b463-1a6e105e6ab6",
     nome: "Ragu italiano de carne moída",
     imagem: "/pratos/gnocchi-ragu.webp",
-    ingredientes: [],
+    sobre: "",
   },
   {
     produtoId: "9cba67e7-ff11-4845-993a-ec9ddb45649d",
     nome: "Funghi e shitake ao vinho branco",
     imagem: "/pratos/gnocchi-funghi.webp",
-    ingredientes: [],
+    sobre: "",
   },
 ];
 
