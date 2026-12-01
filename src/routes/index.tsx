@@ -152,7 +152,7 @@ function Home() {
                     <Truck className="h-6 w-6" />
                   </span>
                   <p className="text-base text-foreground">
-                    Na compra a partir de <strong className="text-primary">10 pratos</strong>, você
+                    A partir de <strong className="text-primary">10 pratos</strong>, você
                     recebe <strong className="text-primary">frete grátis</strong> e a{" "}
                     <strong className="text-primary">sacola térmica</strong>.
                   </p>
