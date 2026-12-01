@@ -50,8 +50,9 @@ export const MOLHOS: Molho[] = [
       PRINCIPAL,
       {
         rotulo: "Molho",
+        destaque: "Ragu encorpado à moda italiana",
         texto:
-          "Ragu encorpado à moda italiana: carne moída cozida lentamente em fogo baixo e incorporada ao molho de tomates assados feito na casa.",
+          "Carne moída cozida lentamente em fogo baixo e incorporada ao molho de tomates assados feito na casa.",
       },
     ],
   },
@@ -63,8 +64,9 @@ export const MOLHOS: Molho[] = [
       PRINCIPAL,
       {
         rotulo: "Molho",
+        destaque: "Funghi e shiitake ao vinho branco",
         texto:
-          "Funghi e shiitake ao vinho branco - o sabor intenso dos cogumelos dá profundidade ao molho de textura aveludada e ao aroma suave de vinho branco.",
+          "O sabor intenso dos cogumelos dá profundidade ao molho de textura aveludada e ao aroma suave de vinho branco.",
       },
     ],
   },
