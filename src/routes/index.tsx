@@ -215,26 +215,32 @@ function Home() {
               </Revelar>
 
               <Revelar atraso={150} className="h-full">
-                <div className="flex h-full flex-col rounded-3xl border border-border bg-card px-6 pt-7 text-center shadow-[0_24px_48px_-24px_rgba(11,74,61,0.3)] md:px-8 md:pt-9">
-                  <div className="flex flex-1 flex-col justify-center py-8">
-                    <h3 className="font-display text-2xl font-extrabold uppercase leading-tight tracking-tight text-primary md:text-3xl">
+                <div className="h-full rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-[0_24px_48px_-24px_rgba(11,74,61,0.45)] md:px-10 md:py-9">
+                  <section aria-labelledby="dif-congelado">
+                    <h3 id="dif-congelado" className="font-display text-2xl font-bold md:text-3xl">
                       Sem gosto de congelado
                     </h3>
-                    <p className="mt-1 text-base text-primary md:text-lg">
-                      Tecnologia que evita a formação de cristais de gelo
+                    <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                      Tecnologia que evita a formação de{" "}
+                      <strong className="font-bold text-white">cristais de gelo</strong>.
                     </p>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                      <p className="flex items-center justify-center rounded-2xl bg-[var(--salvia)] px-4 py-4 font-display text-lg font-extrabold uppercase leading-tight text-primary md:text-xl">
-                        Comida de verdade, preparo artesanal
-                      </p>
-                      <p className="flex items-center justify-center rounded-2xl bg-[var(--salvia)] px-4 py-4 font-display text-lg font-extrabold uppercase leading-tight text-primary md:text-xl">
-                        Tudo sem trigo e sem óleo vegetal*
-                      </p>
-                    </div>
-                  </div>
-                  <p className="-mx-6 mt-auto rounded-b-3xl bg-muted px-4 py-3 pt-3 text-sm text-primary md:-mx-8 md:text-base">
-                    *Apenas azeite de oliva extravirgem ou óleo de coco, conforme a receita.
-                  </p>
+                  </section>
+                  <hr className="my-6 border-0 border-t border-[var(--salvia)]/70 md:my-7" />
+                  <section aria-labelledby="dif-artesanal">
+                    <h3 id="dif-artesanal" className="font-display text-2xl font-bold md:text-3xl">
+                      Comida de verdade
+                    </h3>
+                    <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                      <strong className="font-bold text-white">Preparo artesanal</strong>. Tudo{" "}
+                      <strong className="font-bold text-white">
+                        sem trigo e sem óleo vegetal*
+                      </strong>
+                      .
+                    </p>
+                    <p className="mt-3 text-sm text-primary-foreground/75 md:text-base">
+                      *Apenas azeite de oliva extravirgem ou óleo de coco, conforme a receita.
+                    </p>
+                  </section>
                 </div>
               </Revelar>
             </div>
