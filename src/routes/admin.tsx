@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin.functions";
 import { formatBRL, formatCEP } from "@/lib/format";
 import { mensagemErro } from "@/lib/erros";
+import { ehRetirada } from "@/lib/retirada";
 import { ganhaFreteGratis, ganhaSacolaTermica, totalDePratos } from "@/lib/beneficios";
 
 export const Route = createFileRoute("/admin")({
@@ -186,7 +187,8 @@ function PedidosTab() {
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                Entrega: {new Date(p.horario_entrega).toLocaleString("pt-BR")}
+                {ehRetirada(p.observacoes) ? "Retirada" : "Entrega"}:{" "}
+                {new Date(p.horario_entrega).toLocaleString("pt-BR")}
               </p>
             </div>
           </header>
@@ -206,6 +208,11 @@ function PedidosTab() {
               </li>
             ))}
           </ul>
+          {ehRetirada(p.observacoes) && (
+            <p className="mb-3 mr-2 inline-block rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+              Retirada na loja (não enviar)
+            </p>
+          )}
           {ganhaSacolaTermica(totalDePratos(p.itens_pedido ?? [])) && (
             <p className="mb-3 inline-block rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
               Enviar com sacola térmica

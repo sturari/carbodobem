@@ -41,6 +41,7 @@ type DadosPedido = {
   horario_entrega: string;
   itens: Array<{ produto_id: string; quantidade: number }>;
   observacoes: string | null;
+  retirada?: boolean;
   cupom?: string | null;
 };
 

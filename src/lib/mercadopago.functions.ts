@@ -22,6 +22,7 @@ const pedidoBaseSchema = z.object({
     .array(z.object({ produto_id: z.string().uuid(), quantidade: z.number().int().positive() }))
     .min(1),
   observacoes: z.string().optional().nullable(),
+  retirada: z.boolean().optional(),
   cupom: z.string().max(40).optional().nullable(),
 });
 

@@ -393,3 +393,60 @@ describe("criarPedidoBase: frete grátis a partir de 10 pratos", () => {
     expect(r.taxaEntrega).toBe(0);
   });
 });
+
+describe("criarPedidoBase: retirada na loja", () => {
+  const cenario = (): Scenario => ({
+    // nenhuma faixa: a retirada não pode depender de cobertura de CEP
+    areas: [],
+    produtos: [{ id: "p1", nome: "Gnocchi", preco: 45, ativo: true, estoque: 99 }],
+  });
+
+  beforeEach(() => {
+    state.inserts = [];
+  });
+
+  it("não cobra frete, não exige área e grava o endereço da loja (ignora o do navegador)", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    const r = await criarPedidoBase({
+      ...baseInput,
+      endereco: { ...baseInput.endereco, cep: "01310100", rua: "Rua Qualquer" },
+      observacoes: "sem cebola",
+      retirada: true,
+    });
+    expect(r.taxaEntrega).toBe(0);
+    expect(r.valorTotal).toBe(90);
+    const end = state.inserts.find((i) => i.table === "enderecos")?.data as Record<string, unknown>;
+    expect(end.cep).toBe("71503505");
+    expect(end.rua).toBe("SHIN CA 5");
+    expect(end.complemento).toBe("Ed. Solarium Center, Loja 87");
+    const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
+      string,
+      unknown
+    >;
+    expect(pedido.observacoes).toBe("[RETIRADA NA LOJA] sem cebola");
+    expect(pedido.valor_total).toBe(90);
+  });
+
+  it("sem retirada, CEP fora da área continua recusado", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    await expect(criarPedidoBase(baseInput)).rejects.toThrow(/fora da área/);
+  });
+
+  it("cupom vale na retirada (10% sobre os pratos)", async () => {
+    process.env.CPF_HASH_SECRET = "segredo";
+    state.supabase = makeSupabaseMock({
+      ...cenario(),
+      cupons: [
+        {
+          codigo: "CARBO10",
+          percentual: 10,
+          ativo: true,
+          apenas_primeira_compra: false,
+          valido_ate: null,
+        },
+      ],
+    });
+    const r = await criarPedidoBase({ ...baseInput, retirada: true, cupom: "CARBO10" });
+    expect(r.valorTotal).toBe(81);
+  });
+});

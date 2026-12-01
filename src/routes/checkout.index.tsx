@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { ArrowLeft, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
 import { listaEmTexto } from "@/lib/frete";
 import { IconeMarca } from "@/components/IconeMarca";
+import { ENDERECO_LOJA_TEXTO, LOJA_RETIRADA } from "@/lib/retirada";
 import { type ItemCarrinho, useCart } from "@/lib/cart-store";
 import { formatBRL, formatCEP, formatCPF, formatTelefone } from "@/lib/format";
 import { PagamentoMP } from "@/components/PagamentoMP";
@@ -66,6 +67,8 @@ function CheckoutPage() {
   const [editandoItens, setEditandoItens] = useState(false);
   const [pedidoCriado, setPedidoCriado] = useState(false);
   const [cupom, setCupom] = useState<CupomUI | null>(null);
+  // Retirada na loja: sem frete e sem etapa de endereço.
+  const [retirada, setRetirada] = useState(false);
 
   const form = useCheckoutForm();
   const {
@@ -84,6 +87,7 @@ function CheckoutPage() {
     setVerificacao,
     verificando,
     verificarCEP,
+    setErro,
     endereco,
     setEndereco,
     horario,
@@ -187,14 +191,28 @@ function CheckoutPage() {
   }
 
   const proximo = () => setEtapa((e) => Math.min(5, e + 1) as EtapaCheckout);
-  const voltar = () => setEtapa((e) => Math.max(1, e - 1) as EtapaCheckout);
+  const voltar = () =>
+    setEtapa((e) => (e === 4 && retirada ? 2 : (Math.max(1, e - 1) as EtapaCheckout)));
+
+  function escolherModo(r: boolean) {
+    setRetirada(r);
+    setVerificacao(null);
+    setErro(null);
+    // Sai da retirada: descarta o "frete zero" até o CEP ser validado de novo.
+    if (!r) setTaxaEntrega(null);
+  }
 
   async function handleContinuar() {
     if (etapa === 1) {
       // Exige "confirme o e-mail" quando o campo NÃO está pré-travado por sessão.
       if (validarEtapa1({ exigirConfirmacaoEmail: !signedIn })) proximo();
     } else if (etapa === 2) {
-      if (await executarEtapa2()) proximo();
+      if (retirada) {
+        setErro(null);
+        setTaxaEntrega(0);
+        setEndereco({ ...LOJA_RETIRADA, complemento: LOJA_RETIRADA.complemento });
+        setEtapa(4); // retirada não precisa de endereço
+      } else if (await executarEtapa2()) proximo();
     } else if (etapa === 3) {
       if (validarEtapa3()) proximo();
     } else if (etapa === 4) {
@@ -205,7 +223,11 @@ function CheckoutPage() {
   const pratos = totalDePratos(itensCheckout);
   const freteGratis = ganhaFreteGratis(pratos);
   const sacolaTermica = ganhaSacolaTermica(pratos);
-  const freteEfetivo = taxaEntrega === null ? null : freteCobrado(taxaEntrega, pratos);
+  const freteEfetivo = retirada
+    ? 0
+    : taxaEntrega === null
+      ? null
+      : freteCobrado(taxaEntrega, pratos);
   const totalComFrete = total + (freteEfetivo ?? 0);
   const desconto = cupom ? calcularDesconto(total, cupom.percentual) : 0;
   const totalFinal = Number((totalComFrete - desconto).toFixed(2));
@@ -309,68 +331,107 @@ function CheckoutPage() {
             {etapa === 2 && (
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Onde você quer receber?</h2>
-                <div className="flex items-center gap-3 rounded-2xl bg-secondary px-3 py-3 text-primary">
-                  <IconeMarca nome="busca-cep" className="h-12 w-12 shrink-0" />
-                  <p className="font-display text-base font-semibold leading-snug">
-                    Descubra se o Carbo do Bem já chega até o seu endereço
-                  </p>
-                </div>
-                <Campo label="CEP">
-                  <div className="flex gap-2">
-                    <input
-                      className="input flex-1"
-                      inputMode="numeric"
-                      placeholder="00000-000"
-                      value={cepInput}
-                      onChange={(e) => {
-                        setCepInput(formatCEP(e.target.value));
-                        setVerificacao(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          void verificarCEP();
-                        }
-                      }}
-                    />
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Como receber">
+                  {[
+                    { r: false, titulo: "Entrega", sub: "Levamos até você" },
+                    { r: true, titulo: "Retirar na loja", sub: "Sem taxa de entrega" },
+                  ].map((o) => (
                     <button
+                      key={o.titulo}
                       type="button"
-                      onClick={() => void verificarCEP()}
-                      disabled={verificando}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-primary px-4 text-sm font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                      role="radio"
+                      aria-checked={retirada === o.r}
+                      onClick={() => escolherModo(o.r)}
+                      className={`rounded-2xl border-2 px-3 py-3 text-left transition ${
+                        retirada === o.r
+                          ? "border-primary bg-secondary"
+                          : "border-border bg-card hover:border-primary/50"
+                      }`}
                     >
-                      {verificando ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <MapPin className="h-4 w-4" />
-                      )}
-                      Verificar
+                      <span className="block font-display text-base font-bold text-primary">
+                        {o.titulo}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">{o.sub}</span>
                     </button>
+                  ))}
+                </div>
+
+                {retirada ? (
+                  <div className="space-y-2 rounded-2xl bg-secondary px-4 py-4 text-primary">
+                    <p className="flex items-center gap-2 font-display font-semibold">
+                      <MapPin className="h-5 w-5 shrink-0" /> Retire no Lago Norte
+                    </p>
+                    <p className="text-sm text-foreground">{ENDERECO_LOJA_TEXTO}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Você escolhe o horário da retirada na próxima etapa.
+                    </p>
                   </div>
-                </Campo>
-                {verificacao && (
-                  <div
-                    role="status"
-                    className={`rounded-xl px-3 py-2.5 text-sm ${
-                      verificacao.tipo === "ok"
-                        ? "bg-secondary text-primary"
-                        : "bg-destructive/10 text-destructive"
-                    }`}
-                  >
-                    {verificacao.tipo === "ok" &&
-                      `✔ Entregamos no seu CEP${verificacao.area ? ` (${verificacao.area})` : ""}. ${
-                        freteGratis
-                          ? "Seu pedido tem frete grátis."
-                          : `Taxa de entrega: ${formatBRL(verificacao.taxa)}.`
-                      }`}
-                    {verificacao.tipo === "fora" &&
-                      `Puxa! Ainda não entregamos nesse CEP.${
-                        verificacao.regioes.length > 0
-                          ? ` Hoje atendemos ${listaEmTexto(verificacao.regioes)}.`
-                          : ""
-                      }`}
-                    {verificacao.tipo === "erro" && verificacao.texto}
-                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3 rounded-2xl bg-secondary px-3 py-3 text-primary">
+                      <IconeMarca nome="busca-cep" className="h-12 w-12 shrink-0" />
+                      <p className="font-display text-base font-semibold leading-snug">
+                        Descubra se o Carbo do Bem já chega até o seu endereço
+                      </p>
+                    </div>
+                    <Campo label="CEP">
+                      <div className="flex gap-2">
+                        <input
+                          className="input flex-1"
+                          inputMode="numeric"
+                          placeholder="00000-000"
+                          value={cepInput}
+                          onChange={(e) => {
+                            setCepInput(formatCEP(e.target.value));
+                            setVerificacao(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void verificarCEP();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void verificarCEP()}
+                          disabled={verificando}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-primary px-4 text-sm font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                        >
+                          {verificando ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <MapPin className="h-4 w-4" />
+                          )}
+                          Verificar
+                        </button>
+                      </div>
+                    </Campo>
+                    {verificacao && (
+                      <div
+                        role="status"
+                        className={`rounded-xl px-3 py-2.5 text-sm ${
+                          verificacao.tipo === "ok"
+                            ? "bg-secondary text-primary"
+                            : "bg-destructive/10 text-destructive"
+                        }`}
+                      >
+                        {verificacao.tipo === "ok" &&
+                          `✔ Entregamos no seu CEP${verificacao.area ? ` (${verificacao.area})` : ""}. ${
+                            freteGratis
+                              ? "Seu pedido tem frete grátis."
+                              : `Taxa de entrega: ${formatBRL(verificacao.taxa)}.`
+                          }`}
+                        {verificacao.tipo === "fora" &&
+                          `Puxa! Ainda não entregamos nesse CEP.${
+                            verificacao.regioes.length > 0
+                              ? ` Hoje atendemos ${listaEmTexto(verificacao.regioes)}.`
+                              : ""
+                          }`}
+                        {verificacao.tipo === "erro" && verificacao.texto}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -435,9 +496,13 @@ function CheckoutPage() {
             {etapa === 4 && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="font-display text-lg font-bold">Quando entregar?</h2>
+                  <h2 className="font-display text-lg font-bold">
+                    {retirada ? "Quando retirar?" : "Quando entregar?"}
+                  </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Escolha o dia e o horário que preferir.
+                    {retirada
+                      ? "Escolha o dia e o horário para retirar na loja."
+                      : "Escolha o dia e o horário que preferir."}
                   </p>
                 </div>
 
@@ -459,9 +524,11 @@ function CheckoutPage() {
                 dados={{
                   cliente,
                   endereco: {
-                    ...endereco,
-                    complemento: endereco.complemento || null,
+                    ...(retirada ? LOJA_RETIRADA : endereco),
+                    complemento:
+                      (retirada ? LOJA_RETIRADA.complemento : endereco.complemento) || null,
                   },
+                  retirada,
                   horario_entrega: new Date(horario).toISOString(),
                   itens: itensCheckout.map((i) => ({
                     produto_id: i.id,
@@ -590,9 +657,15 @@ function CheckoutPage() {
                 <span>{formatBRL(total)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Entrega</span>
+                <span className="text-muted-foreground">
+                  {retirada ? "Retirada na loja" : "Entrega"}
+                </span>
                 <span className={freteGratis ? "font-semibold text-primary" : ""}>
-                  {freteEfetivo === null ? "—" : freteGratis ? "Grátis" : formatBRL(freteEfetivo)}
+                  {freteEfetivo === null
+                    ? "—"
+                    : freteGratis || retirada
+                      ? "Grátis"
+                      : formatBRL(freteEfetivo)}
                 </span>
               </div>
               {sacolaTermica && (

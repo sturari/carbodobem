@@ -38,6 +38,8 @@ type CriarPedidoInput = {
   itens: CheckoutItem[];
   observacoes?: string | null;
   user_id?: string;
+  /** Retirada na loja: sem frete e com o endereço da loja (definido aqui no servidor). */
+  retirada?: boolean;
   /** Código do cupom digitado pelo cliente (validado de novo aqui). */
   cupom?: string | null;
 };
@@ -161,10 +163,18 @@ async function buscarProdutos(supa: SupabaseAdmin, itens: CheckoutItem[]) {
 export async function criarPedidoBase(input: CriarPedidoInput) {
   const { supabaseAdmin: supa } = await import("@/integrations/supabase/client.server");
   const { calcularItensPedido } = await import("@/lib/mercadopago-pure");
-  const area = await buscarAreaEntrega(supa, input.endereco.cep);
-  // Frete grátis a partir de 10 pratos (regra anunciada na página inicial).
+  const { LOJA_RETIRADA, comMarcaRetirada } = await import("@/lib/retirada");
+  const retirada = !!input.retirada;
+  const endereco = retirada ? { ...LOJA_RETIRADA } : input.endereco;
+  const observacoes = retirada ? comMarcaRetirada(input.observacoes) : (input.observacoes ?? null);
+  // Retirada não paga frete; entrega: taxa da região, grátis a partir de 10 pratos.
   const { freteCobrado, totalDePratos } = await import("@/lib/beneficios");
-  const taxaEntrega = freteCobrado(Number(area.taxa_entrega), totalDePratos(input.itens));
+  const taxaEntrega = retirada
+    ? 0
+    : freteCobrado(
+        Number((await buscarAreaEntrega(supa, input.endereco.cep)).taxa_entrega),
+        totalDePratos(input.itens),
+      );
   const produtos = await buscarProdutos(supa, input.itens);
 
   const calc = calcularItensPedido(produtos, input.itens, taxaEntrega);
@@ -200,7 +210,7 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
 
   const { data: enderecoRow, error: enderecoError } = await supa
     .from("enderecos")
-    .insert({ ...input.endereco, cliente_id: clienteRow.id })
+    .insert({ ...endereco, cliente_id: clienteRow.id })
     .select("id")
     .single();
   if (enderecoError || !enderecoRow) {
@@ -214,7 +224,7 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
       endereco_id: enderecoRow.id,
       horario_entrega: input.horario_entrega,
       valor_total: valorTotal,
-      observacoes: input.observacoes ?? null,
+      observacoes,
       status: "pendente",
       user_id: input.user_id ?? null,
       cupom_codigo: cupom?.codigo ?? null,
@@ -246,6 +256,8 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
     desconto,
     cupomCodigo: cupom?.codigo ?? null,
     valorTotal,
+    endereco,
+    observacoes,
   };
 }
 
@@ -282,8 +294,8 @@ function notificarClientePedido(base: PedidoBase, input: CriarPedidoInput) {
     cupom: base.cupomCodigo,
     valorTotal: base.valorTotal,
     horarioEntrega: input.horario_entrega,
-    endereco: input.endereco,
-    observacoes: input.observacoes,
+    endereco: base.endereco,
+    observacoes: base.observacoes,
     userId: input.user_id,
   });
 }
