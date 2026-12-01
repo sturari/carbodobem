@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ImageIcon, PlayCircle } from "lucide-react";
+import { ImageIcon, Minus, PlayCircle, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { formatBRL } from "@/lib/format";
 import { MOLHOS, PRATO_DESTAQUE, VIDEO_PRIMEIRA_VEZ } from "@/lib/pre-lancamento";
@@ -17,7 +17,7 @@ type ProdutoDb = {
 /** Vídeo "1ª vez" exibido no canto superior direito da home. */
 export function VideoPrimeiraVez() {
   return (
-    <div className="mx-auto w-full max-w-[240px] md:mx-0">
+    <div className="mx-auto w-full max-w-[280px] md:mx-0 md:max-w-[300px]">
       <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-primary">
         <PlayCircle className="h-4 w-4" />
         Primeira vez? Assista ao tutorial
@@ -36,10 +36,23 @@ export function VideoPrimeiraVez() {
   );
 }
 
+type Etapa =
+  | { tipo: "inicio" }
+  | { tipo: "molho" }
+  | { tipo: "quantidade"; produtoId: string }
+  | { tipo: "outro" };
+
+const estiloJanela =
+  "w-full rounded-2xl border-2 border-primary bg-[oklch(0.97_0.015_95)] px-4 py-3 text-left font-display text-lg leading-snug text-primary shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:bg-card";
+const estiloBotaoPrincipal =
+  "w-full rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground shadow transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+const estiloLink = "w-full text-center text-xs text-muted-foreground underline";
+
 /**
- * Janela flutuante com o prato único do pré-lançamento. "Encomendar" abre as
- * opções de molho; escolher um molho coloca o item no carrinho e vai direto
- * para a finalização.
+ * Janela flutuante com o prato único do pré-lançamento. Etapas:
+ * Encomendar -> escolher o molho -> quantidade -> oferecer o outro molho
+ * (repete molho/quantidade) -> finalizar. Só ao finalizar os itens vão para
+ * o carrinho e o cliente segue para a finalização do pedido.
  */
 export function PratoDestaque({
   produtos,
@@ -49,8 +62,10 @@ export function PratoDestaque({
   carregando: boolean;
 }) {
   const navigate = useNavigate();
-  const adicionar = useCart((s) => s.adicionar);
-  const [escolhendo, setEscolhendo] = useState(false);
+  const [etapa, setEtapa] = useState<Etapa>({ tipo: "inicio" });
+  // Quantidade escolhida por produto (um produto por molho).
+  const [escolhas, setEscolhas] = useState<Record<string, number>>({});
+  const [qtd, setQtd] = useState(1);
   // A foto só aparece depois de carregar; até lá (ou se o arquivo ainda não
   // existir) fica o espaço reservado "Foto em breve".
   const [fotoOk, setFotoOk] = useState(false);
@@ -61,26 +76,203 @@ export function PratoDestaque({
     if (img?.complete && img.naturalWidth > 0) setFotoOk(true);
   }, []);
 
-  const opcoes = MOLHOS.map((m) => ({
+  const opcoes = MOLHOS.map((m, i) => ({
     ...m,
+    numero: i + 1,
     produto: produtos.find((p) => p.id === m.produtoId),
   }));
-  const disponiveis = opcoes.filter((o) => o.produto && o.produto.estoque > 0);
+  const disponivel = (o: (typeof opcoes)[number]) => !!o.produto && o.produto.estoque > 0;
   const preco = Number(
     opcoes.find((o) => o.produto)?.produto?.preco ?? PRATO_DESTAQUE.precoExibido,
   );
-  const podeEncomendar = !carregando && disponiveis.length > 0;
+  const podeEncomendar = !carregando && opcoes.some(disponivel);
+  const escolhidos = opcoes.filter((o) => escolhas[o.produtoId]);
+  const restantes = opcoes.filter((o) => !escolhas[o.produtoId] && disponivel(o));
+  const totalEscolhido = escolhidos.reduce(
+    (acc, o) => acc + escolhas[o.produtoId] * Number(o.produto?.preco ?? preco),
+    0,
+  );
 
-  function encomendar(produto: ProdutoDb) {
-    adicionar({
-      id: produto.id,
-      nome: produto.nome,
-      preco: Number(produto.preco),
-      imagem_url: produto.imagem_url,
-      gramatura_g: produto.gramatura_g,
-    });
+  function escolherMolho(produtoId: string) {
+    setQtd(1);
+    setEtapa({ tipo: "quantidade", produtoId });
+  }
+
+  function confirmarQuantidade(produtoId: string) {
+    setEscolhas((e) => ({ ...e, [produtoId]: qtd }));
+    setEtapa({ tipo: "outro" });
+  }
+
+  function recomecar() {
+    setEscolhas({});
+    setEtapa({ tipo: "inicio" });
+  }
+
+  function finalizar() {
+    const cart = useCart.getState();
+    for (const o of escolhidos) {
+      if (!o.produto) continue;
+      const q = escolhas[o.produtoId];
+      if (cart.itens.some((i) => i.id === o.produtoId)) {
+        cart.setQuantidade(o.produtoId, q);
+      } else {
+        cart.adicionar(
+          {
+            id: o.produto.id,
+            nome: o.produto.nome,
+            preco: Number(o.produto.preco),
+            imagem_url: o.produto.imagem_url,
+            gramatura_g: o.produto.gramatura_g,
+          },
+          q,
+        );
+      }
+    }
     useCart.setState({ aberto: false });
     navigate({ to: "/checkout" });
+  }
+
+  const resumo = escolhidos.length > 0 && (
+    <ul className="space-y-1 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+      {escolhidos.map((o) => (
+        <li key={o.produtoId} className="flex justify-between gap-2">
+          <span className="text-muted-foreground">
+            {escolhas[o.produtoId]}× {o.nome}
+          </span>
+          <span className="shrink-0 font-medium">
+            {formatBRL(escolhas[o.produtoId] * Number(o.produto?.preco ?? preco))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  function conteudoEtapa() {
+    if (etapa.tipo === "inicio") {
+      return (
+        <>
+          <button
+            type="button"
+            disabled={!podeEncomendar}
+            onClick={() => setEtapa({ tipo: "molho" })}
+            className={estiloBotaoPrincipal}
+          >
+            {carregando ? "Carregando..." : "Encomendar"}
+          </button>
+          {!carregando && !podeEncomendar && (
+            <p className="text-center text-xs text-muted-foreground">Encomendas abrem em breve.</p>
+          )}
+        </>
+      );
+    }
+
+    if (etapa.tipo === "molho") {
+      return (
+        <div className="space-y-3">
+          <p className="text-center font-display font-bold text-primary">Escolha o molho</p>
+          {opcoes.map((o) => (
+            <button
+              key={o.produtoId}
+              type="button"
+              disabled={!disponivel(o)}
+              onClick={() => escolherMolho(o.produtoId)}
+              className={estiloJanela}
+            >
+              {o.numero}. {o.nome}
+              {!disponivel(o) && (
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  Indisponível no momento
+                </span>
+              )}
+            </button>
+          ))}
+          <button type="button" onClick={recomecar} className={estiloLink}>
+            Voltar
+          </button>
+        </div>
+      );
+    }
+
+    if (etapa.tipo === "quantidade") {
+      const o = opcoes.find((x) => x.produtoId === etapa.produtoId);
+      const max = Math.max(1, o?.produto?.estoque ?? 1);
+      const precoUn = Number(o?.produto?.preco ?? preco);
+      return (
+        <div className="space-y-4">
+          <div className={`${estiloJanela} pointer-events-none text-center`}>
+            {o?.numero}. {o?.nome}
+          </div>
+          <p className="text-center font-display font-bold text-primary">Quantas unidades?</p>
+          <div className="flex items-center justify-center gap-4">
+            <button
+              type="button"
+              aria-label="Diminuir quantidade"
+              disabled={qtd <= 1}
+              onClick={() => setQtd((q) => Math.max(1, q - 1))}
+              className="rounded-full border-2 border-primary p-2 text-primary transition hover:bg-primary/10 disabled:opacity-40"
+            >
+              <Minus className="h-5 w-5" />
+            </button>
+            <span className="w-10 text-center font-display text-3xl font-bold" aria-live="polite">
+              {qtd}
+            </span>
+            <button
+              type="button"
+              aria-label="Aumentar quantidade"
+              disabled={qtd >= max}
+              onClick={() => setQtd((q) => Math.min(max, q + 1))}
+              className="rounded-full border-2 border-primary p-2 text-primary transition hover:bg-primary/10 disabled:opacity-40"
+            >
+              <Plus className="h-5 w-5" />
+            </button>
+          </div>
+          <p className="text-center text-sm text-muted-foreground">
+            {qtd} × {formatBRL(precoUn)} ={" "}
+            <span className="font-semibold text-foreground">{formatBRL(qtd * precoUn)}</span>
+          </p>
+          <button
+            type="button"
+            onClick={() => confirmarQuantidade(etapa.produtoId)}
+            className={estiloBotaoPrincipal}
+          >
+            Confirmar quantidade
+          </button>
+          <button type="button" onClick={() => setEtapa({ tipo: "molho" })} className={estiloLink}>
+            Voltar
+          </button>
+        </div>
+      );
+    }
+
+    // etapa "outro": oferece o molho que falta e permite finalizar.
+    return (
+      <div className="space-y-3">
+        {resumo}
+        {restantes.length > 0 && (
+          <>
+            <p className="text-center font-display font-bold text-primary">
+              Quer pedir também o outro molho?
+            </p>
+            {restantes.map((o) => (
+              <button
+                key={o.produtoId}
+                type="button"
+                onClick={() => escolherMolho(o.produtoId)}
+                className={estiloJanela}
+              >
+                {o.numero}. {o.nome}
+              </button>
+            ))}
+          </>
+        )}
+        <button type="button" onClick={finalizar} className={estiloBotaoPrincipal}>
+          Finalizar pedido · {formatBRL(totalEscolhido)}
+        </button>
+        <button type="button" onClick={recomecar} className={estiloLink}>
+          Recomeçar
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -108,54 +300,7 @@ export function PratoDestaque({
             <h2 className="font-display text-xl font-bold">{PRATO_DESTAQUE.nome}</h2>
             <span className="font-display text-2xl font-bold text-warm">{formatBRL(preco)}</span>
           </div>
-
-          {!escolhendo ? (
-            <>
-              <button
-                type="button"
-                disabled={!podeEncomendar}
-                onClick={() => setEscolhendo(true)}
-                className="w-full rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground shadow transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {carregando ? "Carregando..." : "Encomendar"}
-              </button>
-              {!carregando && !podeEncomendar && (
-                <p className="text-center text-xs text-muted-foreground">
-                  Encomendas abrem em breve.
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-center font-display font-bold text-primary">Escolha o molho</p>
-              {opcoes.map((o, i) => {
-                const indisponivel = !o.produto || o.produto.estoque <= 0;
-                return (
-                  <button
-                    key={o.produtoId}
-                    type="button"
-                    disabled={indisponivel}
-                    onClick={() => o.produto && encomendar(o.produto)}
-                    className="w-full rounded-2xl border-2 border-primary bg-[oklch(0.97_0.015_95)] px-4 py-3 text-left font-display text-lg leading-snug text-primary shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:bg-card"
-                  >
-                    {i + 1}. {o.nome}
-                    {indisponivel && (
-                      <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                        Indisponível no momento
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setEscolhendo(false)}
-                className="w-full text-center text-xs text-muted-foreground underline"
-              >
-                Voltar
-              </button>
-            </div>
-          )}
+          {conteudoEtapa()}
         </div>
       </article>
     </div>
