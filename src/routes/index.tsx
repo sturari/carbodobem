@@ -40,15 +40,6 @@ function Home() {
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-14 md:flex-row md:items-start md:justify-between md:py-20">
           <div className="max-w-2xl">
             <div className="anim-entrada flex flex-wrap gap-2">
-              {PRE_LANCAMENTO && (
-                <span className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/70 motion-reduce:animate-none" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-foreground" />
-                  </span>
-                  Pré-lançamento
-                </span>
-              )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <Snowflake className="h-3.5 w-3.5" />
                 Ultracongelamento artesanal
@@ -81,6 +72,17 @@ function Home() {
                 <Snowflake className="h-4 w-4 text-cold" /> Sabor preservado
               </div>
             </div>
+            {PRE_LANCAMENTO && (
+              <div style={{ "--d": "420ms" } as React.CSSProperties} className="anim-entrada mt-10">
+                <span className="inline-flex items-center gap-3 rounded-full bg-primary px-6 py-3 font-display text-2xl font-bold tracking-tight text-primary-foreground shadow-lg md:px-8 md:py-4 md:text-4xl">
+                  <span className="relative flex h-3 w-3 md:h-4 md:w-4" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/70 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-full w-full rounded-full bg-primary-foreground" />
+                  </span>
+                  Pré-lançamento
+                </span>
+              </div>
+            )}
           </div>
           {PRE_LANCAMENTO && <VideoPrimeiraVez />}
         </div>
