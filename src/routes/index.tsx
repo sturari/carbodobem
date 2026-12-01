@@ -69,7 +69,8 @@ function Home() {
               className="anim-entrada mt-4 text-lg text-muted-foreground whitespace-pre-line"
             >
               Refeições prontas ultracongeladas.{"\n"}
-              Praticidade e satisfação — escolha, aqueça e aproveite.
+              Sua rotina pede praticidade.{"\n"}
+              Seu prato quer sabor. E você merece qualidade!
             </p>
             <div className="mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
               <div
