@@ -86,6 +86,16 @@ describe("mensagemErro", () => {
     expect(mensagemErro(undefined, "padrão")).toBe("padrão");
     expect(mensagemErro(new Error("[]"))).toBe("Confira os dados informados e tente novamente.");
   });
+  it("esconde erros técnicos do banco", () => {
+    for (const m of [
+      "column areas_cobertura.regiao does not exist",
+      "Could not find the 'cpf_hash' column of 'pedidos' in the schema cache",
+      'relation "public.cupons" does not exist',
+      "permission denied for table pedidos",
+    ]) {
+      expect(mensagemErro(new Error(m))).toMatch(/problema técnico/);
+    }
+  });
   it("mensagens normais passam e falha de rede é amigável", () => {
     expect(mensagemErro(new Error("Produto sem estoque: Gnocchi"))).toBe(
       "Produto sem estoque: Gnocchi",

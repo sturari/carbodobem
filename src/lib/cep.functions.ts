@@ -20,11 +20,24 @@ export const validarCEP = createServerFn({ method: "POST" })
       auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
     });
 
-    const { data: areas, error } = await supa
+    let { data: areas, error } = await supa
       .from("areas_cobertura")
       .select("id, descricao, regiao, cep_inicio, cep_fim, taxa_entrega")
       .eq("ativo", true);
-    if (error) throw new Error(error.message);
+    // Banco sem a coluna "regiao" (migração de frete ainda não aplicada):
+    // segue funcionando com o nome da faixa.
+    if (error?.code === "42703") {
+      const r = await supa
+        .from("areas_cobertura")
+        .select("id, descricao, cep_inicio, cep_fim, taxa_entrega")
+        .eq("ativo", true);
+      areas = (r.data ?? []).map((a) => ({ ...a, regiao: null }));
+      error = r.error;
+    }
+    if (error) {
+      console.error("[cep] falha ao ler areas_cobertura", error);
+      throw new Error(error.message);
+    }
 
     const match = encontrarArea(data.cep, areas ?? []);
 

@@ -106,6 +106,15 @@ export function mensagemErro(erro: unknown, padrao = "Algo deu errado. Tente nov
   ];
   for (const [padraoRx, frase] of auth) if (padraoRx.test(texto)) return frase;
 
+  // Erros técnicos do banco não devem aparecer para o cliente.
+  if (
+    /column .* does not exist|relation .* does not exist|schema cache|permission denied|violates .* constraint|invalid input syntax|function .* does not exist|PGRST\d+/i.test(
+      texto,
+    )
+  ) {
+    return "Tivemos um problema técnico do nosso lado. Tente novamente em instantes; se continuar, fale com a gente.";
+  }
+
   // Falhas de rede/infra não ajudam o cliente.
   if (/failed to fetch|networkerror|load failed|fetch failed/i.test(texto)) {
     return "Sem conexão com o servidor. Verifique sua internet e tente de novo.";
