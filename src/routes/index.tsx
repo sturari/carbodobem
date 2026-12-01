@@ -8,8 +8,8 @@ import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
 import { ProdutoCard } from "@/components/ProdutoCard";
 import { listarProdutos } from "@/lib/produtos.functions";
-import { PRE_LANCAMENTO } from "@/lib/pre-lancamento";
-import { PratoDestaque, VideoPrimeiraVez } from "@/components/PreLancamento";
+import { MOLHOS, PRE_LANCAMENTO } from "@/lib/pre-lancamento";
+import { CardAmostra, PratoDestaque, VideoPrimeiraVez } from "@/components/PreLancamento";
 import { Palavras, Revelar } from "@/components/Animacoes";
 
 export const Route = createFileRoute("/")({
@@ -51,7 +51,7 @@ function Home() {
             <div className="anim-entrada flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <Snowflake className="h-3.5 w-3.5" />
-                Ultracongelamento artesanal
+                Ultracongelados saudáveis
               </span>
             </div>
             <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
@@ -134,12 +134,22 @@ function Home() {
       {PRE_LANCAMENTO ? (
         <div className="bg-muted/60">
           <section className="mx-auto max-w-6xl px-4 py-14 pb-20 md:py-20 md:pb-28">
-            <Revelar>
-              <PratoDestaque
-                carregando={isLoading}
-                produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
-              />
-            </Revelar>
+            {/* Celular: compra primeiro, amostras embaixo. Computador: amostras
+                dos dois lados do card de compra. */}
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)_minmax(0,1fr)] lg:items-start">
+              <Revelar className="sm:col-span-2 lg:order-2 lg:col-span-1">
+                <PratoDestaque
+                  carregando={isLoading}
+                  produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
+                />
+              </Revelar>
+              <Revelar atraso={150} className="lg:order-1 lg:mt-20">
+                <CardAmostra molho={MOLHOS[0]} />
+              </Revelar>
+              <Revelar atraso={300} className="lg:order-3 lg:mt-20">
+                <CardAmostra molho={MOLHOS[1]} />
+              </Revelar>
+            </div>
           </section>
         </div>
       ) : (

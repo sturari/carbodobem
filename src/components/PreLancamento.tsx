@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ImageIcon, Minus, PlayCircle, Plus, VolumeX } from "lucide-react";
+import { ChevronDown, ImageIcon, Minus, PlayCircle, Plus, VolumeX } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { formatBRL } from "@/lib/format";
-import { MOLHOS, PRATO_DESTAQUE, VIDEO_PRIMEIRA_VEZ } from "@/lib/pre-lancamento";
+import { MOLHOS, PRATO_DESTAQUE, VIDEO_PRIMEIRA_VEZ, type Molho } from "@/lib/pre-lancamento";
 
 type ProdutoDb = {
   id: string;
@@ -419,5 +419,64 @@ export function PratoDestaque({
         </div>
       </article>
     </div>
+  );
+}
+
+/**
+ * Card de amostra (sem compra) com a foto do prato pronto e um botão que abre
+ * os ingredientes. Fica ao lado do card de compra.
+ */
+export function CardAmostra({ molho }: { molho: Molho }) {
+  const [aberto, setAberto] = useState(false);
+  const idPainel = `ingredientes-${molho.produtoId}`;
+  const titulo = `${PRATO_DESTAQUE.nome} com ${molho.nome.charAt(0).toLowerCase()}${molho.nome.slice(1)}`;
+
+  return (
+    <article className="mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-card shadow-[0_16px_36px_-22px_rgba(11,74,61,0.3)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgba(11,74,61,0.38)]">
+      <div className="aspect-[4/3] bg-muted">
+        <img
+          src={molho.imagem}
+          alt={titulo}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      </div>
+      <div className="p-4">
+        <h3 className="font-display text-base font-bold leading-snug text-foreground">{titulo}</h3>
+        <button
+          type="button"
+          onClick={() => setAberto((v) => !v)}
+          aria-expanded={aberto}
+          aria-controls={idPainel}
+          className="mt-3 flex w-full items-center justify-between rounded-xl bg-muted px-3 py-2 text-sm font-semibold text-primary transition hover:bg-secondary"
+        >
+          Ingredientes
+          <ChevronDown
+            className={`h-5 w-5 transition-transform duration-300 ${aberto ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+        {/* Altura animada: grid 0fr -> 1fr abre e fecha sem medir o conteúdo. */}
+        <div
+          id={idPainel}
+          className={`grid transition-[grid-template-rows] duration-300 ease-out ${aberto ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        >
+          <div className="overflow-hidden">
+            <div className="px-1 pt-3 text-sm text-muted-foreground">
+              {molho.ingredientes.length > 0 ? (
+                <ul className="list-disc space-y-1 pl-5">
+                  {molho.ingredientes.map((i) => (
+                    <li key={i}>{i}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Lista de ingredientes em breve.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }

@@ -37,7 +37,16 @@ export function Palavras({
  * Mostra o conteúdo com um movimento leve quando ele entra na tela (uma vez).
  * Antes do JavaScript carregar, o conteúdo fica visível normalmente.
  */
-export function Revelar({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Revelar({
+  children,
+  className = "",
+  atraso = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Atraso da animação em ms (para entrar em sequência com outros). */
+  atraso?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [estado, setEstado] = useState<"inicial" | "escondido" | "visivel">("inicial");
 
@@ -64,7 +73,11 @@ export function Revelar({ children, className = "" }: { children: ReactNode; cla
   const classe =
     estado === "escondido" ? "revelar-escondido" : estado === "visivel" ? "revelar-visivel" : "";
   return (
-    <div ref={ref} className={`${classe} ${className}`}>
+    <div
+      ref={ref}
+      className={`${classe} ${className}`}
+      style={atraso ? { animationDelay: `${atraso}ms` } : undefined}
+    >
       {children}
     </div>
   );

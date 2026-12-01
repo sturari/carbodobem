@@ -20,19 +20,32 @@ export const PRATO_DESTAQUE = {
   imagem: "/pratos/gnocchi.webp",
 };
 
-/** Cada molho tem a foto do prato pronto, mostrada ao escolher a opção. */
-export const MOLHOS = [
+export type Molho = {
+  produtoId: string;
+  nome: string;
+  /** Foto do prato pronto com este molho (card de compra e card de amostra). */
+  imagem: string;
+  /**
+   * Ingredientes mostrados no card de amostra (botão "Ingredientes").
+   * Lista vazia = aparece "Em breve".
+   */
+  ingredientes: string[];
+};
+
+export const MOLHOS: Molho[] = [
   {
     produtoId: "bd98eddb-5bc4-4c09-b463-1a6e105e6ab6",
     nome: "Ragu italiano de carne moída",
     imagem: "/pratos/gnocchi-ragu.webp",
+    ingredientes: [],
   },
   {
     produtoId: "9cba67e7-ff11-4845-993a-ec9ddb45649d",
     nome: "Funghi e shitake ao vinho branco",
     imagem: "/pratos/gnocchi-funghi.webp",
+    ingredientes: [],
   },
-] as const;
+];
 
 export const VIDEO_PRIMEIRA_VEZ = {
   src: "/videos/tutorial-primeira-vez.mp4",
