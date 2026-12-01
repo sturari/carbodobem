@@ -1,3 +1,4 @@
+import type React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -38,9 +39,13 @@ function Home() {
       <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-br from-secondary via-background to-background">
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-14 md:flex-row md:items-start md:justify-between md:py-20">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap gap-2">
+            <div className="anim-entrada flex flex-wrap gap-2">
               {PRE_LANCAMENTO && (
-                <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                <span className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/70 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-foreground" />
+                  </span>
                   Pré-lançamento
                 </span>
               )}
@@ -49,14 +54,23 @@ function Home() {
                 Ultracongelamento artesanal
               </span>
             </div>
-            <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
+            <h1
+              style={{ "--d": "100ms" } as React.CSSProperties}
+              className="anim-entrada mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl"
+            >
               Comida de verdade, <span className="text-primary">na hora que você escolher.</span>
             </h1>
-            <p className="mt-4 text-lg text-muted-foreground whitespace-pre-line">
+            <p
+              style={{ "--d": "200ms" } as React.CSSProperties}
+              className="anim-entrada mt-4 text-lg text-muted-foreground whitespace-pre-line"
+            >
               Refeições prontas ultracongeladas.{"\n"}
               Praticidade e satisfação — escolha, aqueça e aproveite.
             </p>
-            <div className="mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <div
+              style={{ "--d": "300ms" } as React.CSSProperties}
+              className="anim-entrada mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground"
+            >
               <div className="flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 text-primary" /> Entregas em Brasília
               </div>
@@ -73,7 +87,7 @@ function Home() {
       </section>
 
       {PRE_LANCAMENTO ? (
-        <section className="mx-auto max-w-6xl px-4 py-12 pb-24">
+        <section className="anim-revelar mx-auto max-w-6xl px-4 py-12 pb-24">
           <PratoDestaque
             carregando={isLoading}
             produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}

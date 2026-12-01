@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ImageIcon, Minus, PlayCircle, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
@@ -17,7 +17,10 @@ type ProdutoDb = {
 /** Vídeo "1ª vez" exibido no canto superior direito da home. */
 export function VideoPrimeiraVez() {
   return (
-    <div className="mx-auto w-full max-w-[280px] md:mx-0 md:max-w-[300px]">
+    <div
+      style={{ "--d": "350ms" } as CSSProperties}
+      className="anim-entrada mx-auto w-full max-w-[280px] md:mx-0 md:max-w-[300px]"
+    >
       <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-primary">
         <PlayCircle className="h-4 w-4" />
         Primeira vez? Assista ao tutorial
@@ -28,7 +31,7 @@ export function VideoPrimeiraVez() {
         controls
         playsInline
         preload="none"
-        className="aspect-[9/16] w-full rounded-2xl border border-border/70 bg-muted object-cover shadow-lg"
+        className="aspect-[9/16] w-full rounded-2xl border border-border/70 bg-muted object-cover shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl"
       >
         Seu navegador não reproduz vídeos.
       </video>
@@ -170,13 +173,14 @@ export function PratoDestaque({
       return (
         <div className="space-y-3">
           <p className="text-center font-display font-bold text-primary">Escolha o molho</p>
-          {opcoes.map((o) => (
+          {opcoes.map((o, i) => (
             <button
               key={o.produtoId}
               type="button"
               disabled={!disponivel(o)}
               onClick={() => escolherMolho(o.produtoId)}
-              className={estiloJanela}
+              style={{ "--d": `${80 + i * 90}ms` } as CSSProperties}
+              className={`anim-etapa ${estiloJanela}`}
             >
               {o.numero}. {o.nome}
               {!disponivel(o) && (
@@ -214,7 +218,9 @@ export function PratoDestaque({
               <Minus className="h-5 w-5" />
             </button>
             <span className="w-10 text-center font-display text-3xl font-bold" aria-live="polite">
-              {qtd}
+              <span key={qtd} className="anim-pop">
+                {qtd}
+              </span>
             </span>
             <button
               type="button"
@@ -277,10 +283,14 @@ export function PratoDestaque({
 
   return (
     <div className="mx-auto w-full max-w-sm">
-      <article className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-xl">
+      <article
+        // Flutua só enquanto ninguém está encomendando: durante as escolhas o
+        // card fica parado para facilitar o toque no celular.
+        className={`${etapa.tipo === "inicio" ? "anim-flutuar" : ""} overflow-hidden rounded-3xl border border-border/70 bg-card shadow-xl transition-shadow duration-300 hover:shadow-2xl`}
+      >
         <div className="relative aspect-[4/3] bg-muted">
           {!fotoOk && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+            <div className="anim-brilho absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <ImageIcon className="h-8 w-8" />
               <span className="text-sm">Foto em breve</span>
             </div>
@@ -291,7 +301,7 @@ export function PratoDestaque({
             alt={fotoOk ? PRATO_DESTAQUE.nome : ""}
             onLoad={() => setFotoOk(true)}
             onError={() => setFotoOk(false)}
-            className={`h-full w-full object-cover ${fotoOk ? "" : "invisible"}`}
+            className={`h-full w-full object-cover transition-opacity duration-700 ${fotoOk ? "opacity-100" : "invisible opacity-0"}`}
           />
         </div>
 
@@ -300,7 +310,12 @@ export function PratoDestaque({
             <h2 className="font-display text-xl font-bold">{PRATO_DESTAQUE.nome}</h2>
             <span className="font-display text-2xl font-bold text-warm">{formatBRL(preco)}</span>
           </div>
-          {conteudoEtapa()}
+          <div
+            key={etapa.tipo === "quantidade" ? `q-${etapa.produtoId}` : etapa.tipo}
+            className="anim-etapa"
+          >
+            {conteudoEtapa()}
+          </div>
         </div>
       </article>
     </div>

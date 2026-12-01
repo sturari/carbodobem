@@ -128,3 +128,57 @@
 @utility bg-warm { background-color: var(--warm); }
 @utility bg-cold { background-color: var(--cold); }
 @utility text-cold { color: var(--cold); }
+
+/* ---------- Animações da página inicial ----------
+ * Suaves e curtas. Desligadas para quem pede menos movimento no sistema.
+ */
+@keyframes cdb-entrada {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cdb-etapa {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cdb-flutuar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes cdb-pop {
+  0% { transform: scale(1.35); color: var(--warm); }
+  100% { transform: scale(1); }
+}
+@keyframes cdb-brilho {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+/* Entrada ao carregar; atraso por elemento com style="--d: 120ms". */
+.anim-entrada { animation: cdb-entrada 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+/* Troca de etapa dentro do card do prato. */
+.anim-etapa { animation: cdb-etapa 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+/* Card "flutuante": sobe e desce devagar; para quando o mouse está em cima. */
+.anim-flutuar { animation: cdb-flutuar 6s ease-in-out infinite; }
+.anim-flutuar:hover, .anim-flutuar:focus-within { animation-play-state: paused; }
+/* Número da quantidade "pula" a cada mudança. */
+.anim-pop { display: inline-block; animation: cdb-pop 0.3s ease-out; }
+/* Brilho passando no espaço da foto. */
+.anim-brilho {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in oklab, white 55%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: cdb-brilho 2.4s ease-in-out infinite;
+}
+/* Aparece ao rolar até o elemento (navegadores sem suporte mostram direto). */
+@supports (animation-timeline: view()) {
+  .anim-revelar {
+    animation: cdb-entrada linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-entrada, .anim-etapa, .anim-flutuar, .anim-pop, .anim-brilho, .anim-revelar {
+    animation: none !important;
+  }
+}
