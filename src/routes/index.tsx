@@ -177,38 +177,67 @@ function Home() {
               </Revelar>
             </div>
 
-            {/* Modo de preparo (só texto, conforme a embalagem) */}
-            <Revelar className="mx-auto mt-16 max-w-4xl md:mt-20">
-              <div className="rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-[0_24px_48px_-24px_rgba(11,74,61,0.45)] md:px-10 md:py-9">
-                <section aria-labelledby="preparo-conservar">
-                  <h3
-                    id="preparo-conservar"
-                    className="font-display text-2xl font-bold md:text-3xl"
-                  >
-                    Conservar no freezer
-                  </h3>
-                  <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
-                    Mantenha congelado a -18 °C ou menos até o momento do consumo.{" "}
-                    <strong className="font-bold text-white">
-                      Não deixe descongelando na geladeira ou em temperatura ambiente.
-                    </strong>{" "}
-                    Esta embalagem vai congelada do freezer direto para a panela.
+            {/* Modo de preparo (só texto, conforme a embalagem) e diferenciais, lado a lado */}
+            <div className="mt-16 grid gap-6 md:mt-20 lg:grid-cols-2">
+              <Revelar className="h-full">
+                <div className="h-full rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-[0_24px_48px_-24px_rgba(11,74,61,0.45)] md:px-10 md:py-9">
+                  <section aria-labelledby="preparo-conservar">
+                    <h3
+                      id="preparo-conservar"
+                      className="font-display text-2xl font-bold md:text-3xl"
+                    >
+                      Conservar no freezer
+                    </h3>
+                    <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                      Mantenha congelado a -18 °C ou menos até o momento do consumo.{" "}
+                      <strong className="font-bold text-white">
+                        Não deixe descongelando na geladeira ou em temperatura ambiente.
+                      </strong>{" "}
+                      Esta embalagem vai congelada do freezer direto para a panela.
+                    </p>
+                  </section>
+                  <hr className="my-6 border-0 border-t border-[var(--salvia)]/70 md:my-7" />
+                  <section aria-labelledby="preparo-aquecer">
+                    <h3
+                      id="preparo-aquecer"
+                      className="font-display text-2xl font-bold md:text-3xl"
+                    >
+                      Aquecer na panela
+                    </h3>
+                    <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                      Mergulhe esta embalagem ainda congelada e{" "}
+                      <strong className="font-bold text-white">ainda fechada</strong> em uma panela
+                      com água fervente e conte 10 minutos. Após esse tempo, retire da água. Abra a
+                      embalagem e sirva.
+                    </p>
+                  </section>
+                </div>
+              </Revelar>
+
+              <Revelar atraso={150} className="h-full">
+                <div className="flex h-full flex-col rounded-3xl border border-border bg-card px-6 pt-7 text-center shadow-[0_24px_48px_-24px_rgba(11,74,61,0.3)] md:px-8 md:pt-9">
+                  <div className="flex flex-1 flex-col justify-center py-8">
+                    <h3 className="font-display text-2xl font-extrabold uppercase leading-tight tracking-tight text-primary md:text-3xl">
+                      Sem gosto de congelado
+                    </h3>
+                    <p className="mt-1 text-base text-primary md:text-lg">
+                      Tecnologia que evita a formação de cristais de gelo
+                    </p>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                      <p className="flex items-center justify-center rounded-2xl bg-[var(--salvia)] px-4 py-4 font-display text-lg font-extrabold uppercase leading-tight text-primary md:text-xl">
+                        Comida de verdade, preparo artesanal
+                      </p>
+                      <p className="flex items-center justify-center rounded-2xl bg-[var(--salvia)] px-4 py-4 font-display text-lg font-extrabold uppercase leading-tight text-primary md:text-xl">
+                        Tudo sem trigo e sem óleo vegetal*
+                      </p>
+                    </div>
+                  </div>
+                  <p className="-mx-6 mt-auto rounded-b-3xl bg-muted px-4 py-3 pt-3 text-sm text-primary md:-mx-8 md:text-base">
+                    *Apenas azeite de oliva extravirgem ou óleo de coco, conforme a receita.
                   </p>
-                </section>
-                <hr className="my-6 border-0 border-t border-[var(--salvia)]/70 md:my-7" />
-                <section aria-labelledby="preparo-aquecer">
-                  <h3 id="preparo-aquecer" className="font-display text-2xl font-bold md:text-3xl">
-                    Aquecer na panela
-                  </h3>
-                  <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
-                    Mergulhe esta embalagem ainda congelada e{" "}
-                    <strong className="font-bold text-white">ainda fechada</strong> em uma panela
-                    com água fervente e conte 10 minutos. Após esse tempo, retire da água. Abra a
-                    embalagem e sirva.
-                  </p>
-                </section>
-              </div>
-            </Revelar>
+                </div>
+              </Revelar>
+            </div>
           </section>
         </div>
       ) : (
