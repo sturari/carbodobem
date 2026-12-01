@@ -16,15 +16,17 @@ export function Stepper({ etapa }: { etapa: EtapaCheckout }) {
             <span
               className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${
                 done
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-accent text-primary"
                   : active
-                    ? "bg-warm text-white"
+                    ? "bg-primary text-primary-foreground ring-4 ring-primary/15"
                     : "bg-muted text-muted-foreground"
               }`}
             >
               {done ? <Check className="h-3.5 w-3.5" /> : n}
             </span>
-            <span className={active ? "font-semibold" : "text-muted-foreground"}>{label}</span>
+            <span className={active ? "font-semibold text-primary" : "text-muted-foreground"}>
+              {label}
+            </span>
             {i < PASSOS.length - 1 && <span className="text-muted-foreground">›</span>}
           </li>
         );

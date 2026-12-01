@@ -48,44 +48,53 @@
 :root {
   --radius: 0.9rem;
 
-  /* Branco #FFFFFF */
-  --background: oklch(1 0 0);
-  /* Preto #000000 (levemente suavizado para leitura) */
-  --foreground: oklch(0.18 0 0);
+  /* Paleta da marca (manual de identidade, página 03):
+   * Verde Carbo #0b4a3d · Verde Sálvia #99AA8E · Branco #FFFFFF ·
+   * Preto #000000 · Creme Carbo #F2EFE7 (só como elemento gráfico/fundo suave).
+   */
+  --carbo: #0b4a3d;
+  --salvia: #99aa8e;
+  --creme: #f2efe7;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0 0);
+  --background: #ffffff;
+  /* Preto da marca, suavizado só no texto corrido para leitura confortável */
+  --foreground: #14201c;
 
-  /* Verde Carbo #0b4a3d */
-  --brand: oklch(0.368 0.064 175);
-  --brand-foreground: oklch(1 0 0);
+  --card: #ffffff;
+  --card-foreground: #14201c;
+  --popover: #ffffff;
+  --popover-foreground: #14201c;
 
-  --primary: oklch(0.368 0.064 175);
-  --primary-foreground: oklch(1 0 0);
+  --brand: var(--carbo);
+  --brand-foreground: #ffffff;
 
-  --secondary: oklch(0.95 0.02 172);
-  --secondary-foreground: oklch(0.368 0.064 175);
+  --primary: var(--carbo);
+  --primary-foreground: #ffffff;
 
-  --muted: oklch(0.965 0.006 172);
-  --muted-foreground: oklch(0.45 0.02 172);
+  /* Sálvia bem diluída: fundos de selos e áreas de apoio */
+  --secondary: color-mix(in srgb, var(--salvia) 22%, white);
+  --secondary-foreground: var(--carbo);
 
-  --accent: oklch(0.93 0.03 170);
-  --accent-foreground: oklch(0.368 0.064 175);
+  /* Creme Carbo: fundos neutros (campos vazios, faixas) */
+  --muted: var(--creme);
+  --muted-foreground: #55615c;
 
-  /* Verde Energia #0b8f6e (destaques, preço, CTA secundário) */
-  --warm: oklch(0.579 0.114 169);
+  --accent: color-mix(in srgb, var(--salvia) 32%, white);
+  --accent-foreground: var(--carbo);
 
-  /* Verde Energia claro (badge congelado) */
-  --cold: oklch(0.579 0.114 169);
+  /* Antes um verde fora da paleta: preços, botões de ação e seleção agora
+     usam o Verde Carbo, para o site ter uma cor só de destaque. */
+  --warm: var(--carbo);
+
+  /* Ícones de "frio/congelado": Verde Sálvia */
+  --cold: var(--salvia);
 
   --destructive: oklch(0.6 0.22 27);
   --destructive-foreground: oklch(1 0 0);
 
-  --border: oklch(0.9 0.01 172);
-  --input: oklch(0.9 0.01 172);
-  --ring: oklch(0.368 0.064 175);
+  --border: color-mix(in srgb, var(--salvia) 38%, white);
+  --input: color-mix(in srgb, var(--salvia) 70%, white);
+  --ring: var(--carbo);
 }
 
 .dark {
@@ -182,3 +191,23 @@
     animation: none !important;
   }
 }
+
+/* ---------- Elemento gráfico da marca ----------
+ * Creme Carbo em baixa opacidade sobre fundo branco/claro (manual, pág. 03).
+ * A imagem não se repete (as bordas não se encaixam): ela cobre a área.
+ * Ajuste --marca-opacidade (0.4 a 0.6) e --marca-mascara por elemento.
+ */
+.marca-fundo { position: relative; isolation: isolate; }
+.marca-fundo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/marca/elemento-grafico.webp") center / cover no-repeat;
+  opacity: var(--marca-opacidade, 0.6);
+  -webkit-mask-image: var(--marca-mascara, none);
+  mask-image: var(--marca-mascara, none);
+}
+/* Versão presa à tela (páginas longas, como a finalização). */
+.marca-fundo-fixo::before { position: fixed; }

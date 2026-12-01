@@ -87,8 +87,7 @@ function CheckoutPage() {
 
   React.useEffect(() => {
     const dev =
-      import.meta.env.DEV &&
-      new URLSearchParams(window.location.search).get("dev") === "1";
+      import.meta.env.DEV && new URLSearchParams(window.location.search).get("dev") === "1";
     setIsDev(dev);
     setHydrated(true);
   }, []);
@@ -161,7 +160,10 @@ function CheckoutPage() {
       <div className="mx-auto max-w-md p-8 text-center">
         <h1 className="font-display text-2xl font-bold">Carrinho vazio</h1>
         <p className="mt-2 text-muted-foreground">Adicione produtos antes de finalizar.</p>
-        <Link to="/" className="mt-6 inline-block rounded-full bg-primary px-5 py-2.5 text-primary-foreground">
+        <Link
+          to="/"
+          className="mt-6 inline-block rounded-full bg-primary px-5 py-2.5 text-primary-foreground"
+        >
           Voltar à loja
         </Link>
       </div>
@@ -187,26 +189,38 @@ function CheckoutPage() {
   const totalComFrete = total + (taxaEntrega ?? 0);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
+    <div
+      style={
+        {
+          "--marca-opacidade": 0.6,
+          "--marca-mascara": "linear-gradient(to bottom, #000 40%, transparent 95%)",
+        } as React.CSSProperties
+      }
+      className="marca-fundo marca-fundo-fixo min-h-screen overflow-x-hidden bg-background"
+    >
       <div className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-6 flex items-center gap-3">
           <Link to="/" className="rounded-full p-2 hover:bg-muted">
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <h1 className="font-display text-2xl font-bold">Finalizar pedido</h1>
+          <h1 className="font-display text-2xl font-bold text-primary">Finalizar pedido</h1>
         </div>
 
         <Stepper etapa={etapa} />
 
         <div className="mt-6 grid gap-6 md:grid-cols-[1fr_320px]">
-          <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-6">
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_12px_32px_-18px_rgba(11,74,61,0.25)] sm:p-6">
             {etapa === 1 && (
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Seus dados</h2>
                 {!signedIn && (
                   <p className="text-xs text-muted-foreground">
-                    Não precisa criar conta para comprar. Se preferir acompanhar seus pedidos depois,{" "}
-                    <Link to="/auth" className="text-primary underline">entrar / criar conta</Link>.
+                    Não precisa criar conta para comprar. Se preferir acompanhar seus pedidos
+                    depois,{" "}
+                    <Link to="/auth" className="text-primary underline">
+                      entrar / criar conta
+                    </Link>
+                    .
                   </p>
                 )}
                 <Campo label="NOME">
@@ -222,7 +236,9 @@ function CheckoutPage() {
                     inputMode="tel"
                     placeholder="(11) 99999-9999"
                     value={cliente.telefone}
-                    onChange={(e) => setCliente({ ...cliente, telefone: formatTelefone(e.target.value) })}
+                    onChange={(e) =>
+                      setCliente({ ...cliente, telefone: formatTelefone(e.target.value) })
+                    }
                   />
                 </Campo>
                 <Campo label={signedIn ? "E-mail (da sua conta)" : "E-mail"}>
@@ -294,31 +310,50 @@ function CheckoutPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px]">
                   <Campo label="Rua">
-                    <input className="input" value={endereco.rua}
-                      onChange={(e) => setEndereco({ ...endereco, rua: e.target.value })} />
+                    <input
+                      className="input"
+                      value={endereco.rua}
+                      onChange={(e) => setEndereco({ ...endereco, rua: e.target.value })}
+                    />
                   </Campo>
                   <Campo label="Número">
-                    <input className="input" value={endereco.numero}
-                      onChange={(e) => setEndereco({ ...endereco, numero: e.target.value })} />
+                    <input
+                      className="input"
+                      value={endereco.numero}
+                      onChange={(e) => setEndereco({ ...endereco, numero: e.target.value })}
+                    />
                   </Campo>
                 </div>
                 <Campo label="Complemento (opcional)">
-                  <input className="input" value={endereco.complemento}
-                    onChange={(e) => setEndereco({ ...endereco, complemento: e.target.value })} />
+                  <input
+                    className="input"
+                    value={endereco.complemento}
+                    onChange={(e) => setEndereco({ ...endereco, complemento: e.target.value })}
+                  />
                 </Campo>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Campo label="Bairro">
-                    <input className="input" value={endereco.bairro}
-                      onChange={(e) => setEndereco({ ...endereco, bairro: e.target.value })} />
+                    <input
+                      className="input"
+                      value={endereco.bairro}
+                      onChange={(e) => setEndereco({ ...endereco, bairro: e.target.value })}
+                    />
                   </Campo>
                   <Campo label="Cidade">
-                    <input className="input" value={endereco.cidade}
-                      onChange={(e) => setEndereco({ ...endereco, cidade: e.target.value })} />
+                    <input
+                      className="input"
+                      value={endereco.cidade}
+                      onChange={(e) => setEndereco({ ...endereco, cidade: e.target.value })}
+                    />
                   </Campo>
                 </div>
                 <Campo label="UF">
-                  <input className="input uppercase" maxLength={2} value={endereco.uf}
-                    onChange={(e) => setEndereco({ ...endereco, uf: e.target.value.toUpperCase() })} />
+                  <input
+                    className="input uppercase"
+                    maxLength={2}
+                    value={endereco.uf}
+                    onChange={(e) => setEndereco({ ...endereco, uf: e.target.value.toUpperCase() })}
+                  />
                 </Campo>
               </div>
             )}
@@ -407,14 +442,16 @@ function CheckoutPage() {
             )}
           </div>
 
-          <aside className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm h-fit">
+          <aside className="rounded-2xl border border-border bg-card p-5 shadow-[0_12px_32px_-18px_rgba(11,74,61,0.25)] h-fit">
             <h3 className="font-display font-bold">Resumo</h3>
             <ul className="mt-3 space-y-2 text-sm">
               {itensCheckout.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-2">
                   {editandoItens ? (
                     <>
-                      <span className="min-w-0 flex-1 truncate text-muted-foreground">{i.nome}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                        {i.nome}
+                      </span>
                       <span className="inline-flex shrink-0 items-center gap-1">
                         <button
                           type="button"

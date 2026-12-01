@@ -31,7 +31,7 @@ export function VideoPrimeiraVez() {
         controls
         playsInline
         preload="none"
-        className="aspect-[9/16] w-full rounded-2xl border border-border/70 bg-muted object-cover shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl"
+        className="aspect-[9/16] w-full rounded-2xl border border-border bg-muted object-cover shadow-[0_20px_40px_-20px_rgba(11,74,61,0.35)] transition duration-300 hover:-translate-y-1"
       >
         Seu navegador não reproduz vídeos.
       </video>
@@ -46,7 +46,7 @@ type Etapa =
   | { tipo: "outro" };
 
 const estiloJanela =
-  "w-full rounded-2xl border-2 border-primary bg-[oklch(0.97_0.015_95)] px-4 py-3 text-left font-display text-lg leading-snug text-primary shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:bg-card";
+  "w-full rounded-2xl border-2 border-primary bg-muted px-4 py-3 text-left font-display text-lg leading-snug text-primary transition hover:-translate-y-0.5 hover:bg-secondary hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50";
 const estiloBotaoPrincipal =
   "w-full rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground shadow transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const estiloLink = "w-full text-center text-xs text-muted-foreground underline";
@@ -286,7 +286,7 @@ export function PratoDestaque({
       <article
         // Flutua só enquanto ninguém está encomendando: durante as escolhas o
         // card fica parado para facilitar o toque no celular.
-        className={`${etapa.tipo === "inicio" ? "anim-flutuar" : ""} overflow-hidden rounded-3xl border border-border/70 bg-card shadow-xl transition-shadow duration-300 hover:shadow-2xl`}
+        className={`${etapa.tipo === "inicio" ? "anim-flutuar" : ""} overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_48px_-24px_rgba(11,74,61,0.3)] transition-shadow duration-300 hover:shadow-[0_28px_56px_-24px_rgba(11,74,61,0.4)]`}
       >
         <div className="relative aspect-[4/3] bg-muted">
           {!fotoOk && (

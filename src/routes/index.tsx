@@ -36,7 +36,15 @@ function Home() {
       <CarrinhoDrawer />
 
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-br from-secondary via-background to-background">
+      <section
+        style={
+          {
+            "--marca-opacidade": 0.6,
+            "--marca-mascara": "linear-gradient(to bottom, #000 60%, transparent)",
+          } as React.CSSProperties
+        }
+        className="marca-fundo relative overflow-hidden border-b border-border bg-background"
+      >
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-14 md:flex-row md:items-start md:justify-between md:py-20">
           <div className="max-w-2xl">
             <div className="anim-entrada flex flex-wrap gap-2">
@@ -95,12 +103,14 @@ function Home() {
       </section>
 
       {PRE_LANCAMENTO ? (
-        <section className="anim-revelar mx-auto max-w-6xl px-4 py-12 pb-24">
-          <PratoDestaque
-            carregando={isLoading}
-            produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
-          />
-        </section>
+        <div className="bg-muted/60">
+          <section className="anim-revelar mx-auto max-w-6xl px-4 py-14 pb-20 md:py-20 md:pb-28">
+            <PratoDestaque
+              carregando={isLoading}
+              produtos={produtos.map((p) => ({ ...p, preco: Number(p.preco) }))}
+            />
+          </section>
+        </div>
       ) : (
         <>
           {/* Filtros */}
@@ -167,14 +177,14 @@ function Home() {
         </>
       )}
 
-      <footer className="border-t border-border/60 bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground">
+      <footer className="bg-primary text-primary-foreground">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-primary-foreground/80">
           <span>© {new Date().getFullYear()} Carbo do Bem — comida congelada com carinho.</span>
           <nav className="flex gap-4 text-xs">
-            <a href="/privacidade" className="hover:text-foreground">
+            <a href="/privacidade" className="hover:text-white">
               Privacidade
             </a>
-            <a href="/termos" className="hover:text-foreground">
+            <a href="/termos" className="hover:text-white">
               Termos
             </a>
           </nav>
