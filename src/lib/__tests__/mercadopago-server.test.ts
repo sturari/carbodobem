@@ -347,7 +347,7 @@ describe("criarPedidoBase com cupom", () => {
   });
 });
 
-describe("criarPedidoBase: frete grátis acima de 10 pratos", () => {
+describe("criarPedidoBase: frete grátis a partir de 10 pratos", () => {
   const cenario = (): Scenario => ({
     areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
     produtos: [{ id: "p1", nome: "Gnocchi", preco: 45, ativo: true, estoque: 99 }],
@@ -358,21 +358,21 @@ describe("criarPedidoBase: frete grátis acima de 10 pratos", () => {
     state.inserts = [];
   });
 
-  it("10 pratos ainda pagam frete; 11 não pagam", async () => {
+  it("9 pratos ainda pagam frete; 10 não pagam", async () => {
     state.supabase = makeSupabaseMock(cenario());
-    const dez = await criarPedidoBase(com(10));
-    expect(dez.taxaEntrega).toBe(15);
-    expect(dez.valorTotal).toBe(465);
+    const nove = await criarPedidoBase(com(9));
+    expect(nove.taxaEntrega).toBe(15);
+    expect(nove.valorTotal).toBe(420);
 
     state.supabase = makeSupabaseMock(cenario());
-    const onze = await criarPedidoBase(com(11));
-    expect(onze.taxaEntrega).toBe(0);
-    expect(onze.valorTotal).toBe(495);
+    const dez = await criarPedidoBase(com(10));
+    expect(dez.taxaEntrega).toBe(0);
+    expect(dez.valorTotal).toBe(450);
     const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
       string,
       unknown
     >;
-    expect(pedido.valor_total).toBe(495);
+    expect(pedido.valor_total).toBe(450);
   });
 
   it("conta as unidades de todos os itens somadas", async () => {

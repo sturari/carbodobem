@@ -143,7 +143,7 @@ function Home() {
                     <IconeMarca nome="sacola-termica" className="h-8 w-8" />
                   </span>
                   <p className="text-base text-foreground">
-                    Acima de <strong className="text-primary">5 pratos</strong>, você recebe uma{" "}
+                    A partir de <strong className="text-primary">5 pratos</strong>, você recebe uma{" "}
                     <strong className="text-primary">sacola térmica</strong>.
                   </p>
                 </div>
@@ -152,7 +152,7 @@ function Home() {
                     <Truck className="h-6 w-6" />
                   </span>
                   <p className="text-base text-foreground">
-                    Na compra acima de <strong className="text-primary">10 pratos</strong>, você
+                    Na compra a partir de <strong className="text-primary">10 pratos</strong>, você
                     recebe <strong className="text-primary">frete grátis</strong> e a{" "}
                     <strong className="text-primary">sacola térmica</strong>.
                   </p>

@@ -1,10 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { useState } from "react";
 import { useCart } from "@/lib/cart-store";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatBRL } from "@/lib/format";
 
 export function CarrinhoDrawer() {
-  const { itens, aberto, fechar, setQuantidade, remover, subtotal } = useCart();
+  const { itens, aberto, fechar, setQuantidade, remover, limpar, subtotal } = useCart();
+  const [confirmandoEsvaziar, setConfirmandoEsvaziar] = useState(false);
   const total = subtotal();
 
   return (
@@ -119,10 +131,39 @@ export function CarrinhoDrawer() {
             >
               Continuar comprando
             </button>
-
+            <button
+              type="button"
+              onClick={() => setConfirmandoEsvaziar(true)}
+              className="mx-auto flex items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-2 transition hover:text-destructive hover:underline"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Esvaziar carrinho
+            </button>
           </footer>
         )}
       </aside>
+
+      <AlertDialog open={confirmandoEsvaziar} onOpenChange={setConfirmandoEsvaziar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Esvaziar o carrinho?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Todos os pratos serão removidos do seu carrinho. Essa ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Manter pratos</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                limpar();
+                setConfirmandoEsvaziar(false);
+              }}
+            >
+              Sim, esvaziar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

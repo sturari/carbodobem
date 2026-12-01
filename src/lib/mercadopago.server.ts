@@ -162,7 +162,7 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
   const { supabaseAdmin: supa } = await import("@/integrations/supabase/client.server");
   const { calcularItensPedido } = await import("@/lib/mercadopago-pure");
   const area = await buscarAreaEntrega(supa, input.endereco.cep);
-  // Frete grátis acima de 10 pratos (regra anunciada na página inicial).
+  // Frete grátis a partir de 10 pratos (regra anunciada na página inicial).
   const { freteCobrado, totalDePratos } = await import("@/lib/beneficios");
   const taxaEntrega = freteCobrado(Number(area.taxa_entrega), totalDePratos(input.itens));
   const produtos = await buscarProdutos(supa, input.itens);

@@ -52,9 +52,7 @@ function makeAdmin() {
             error: null,
           }).then(resolve, reject);
         }
-        const rows = state.pedidos.filter(
-          (p) => !ctx.statusEq || p.status === ctx.statusEq,
-        );
+        const rows = state.pedidos.filter((p) => !ctx.statusEq || p.status === ctx.statusEq);
         return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
       };
       return chain;
@@ -86,9 +84,8 @@ vi.mock("@/lib/mercadopago.server", () => ({
   }),
 }));
 
-const { reconciliarPedidosPendentes, expirarPedidosPendentes } = await import(
-  "../manutencao-pedidos.server"
-);
+const { reconciliarPedidosPendentes, expirarPedidosPendentes } =
+  await import("../manutencao-pedidos.server");
 
 describe("reconciliarPedidosPendentes", () => {
   beforeEach(() => {
