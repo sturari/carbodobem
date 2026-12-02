@@ -55,9 +55,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 vi.mock("@/lib/email-templates/send-email", () => ({
   sendTemplateEmail: async (template: string, to: string, options: any) => {
     state.sends.push({ template, to, options });
-    return state.suppress
-      ? { sent: false, reason: "recipient_suppressed" }
-      : { sent: true };
+    return state.suppress ? { sent: false, reason: "recipient_suppressed" } : { sent: true };
   },
 }));
 
@@ -85,9 +83,7 @@ function pedidoBase(overrides: Partial<Pedido> = {}): Pedido {
 }
 
 async function reenviar(email: string) {
-  const { reenviarConfirmacaoConvidado } = await import(
-    "@/lib/reenviar-confirmacao.server"
-  );
+  const { reenviarConfirmacaoConvidado } = await import("@/lib/reenviar-confirmacao.server");
   return reenviarConfirmacaoConvidado({ pedidoId: PEDIDO_ID, email });
 }
 
@@ -124,26 +120,20 @@ describe("reenviarConfirmacaoConvidado", () => {
   });
 
   it("recusa e-mail que não corresponde ao pedido, sem enviar nada", async () => {
-    await expect(reenviar("outro@exemplo.com")).rejects.toThrow(
-      /não corresponde/i,
-    );
+    await expect(reenviar("outro@exemplo.com")).rejects.toThrow(/não corresponde/i);
     expect(state.sends).toHaveLength(0);
   });
 
   it("recusa pedido vinculado a uma conta (exige login)", async () => {
     state.pedido = pedidoBase({ user_id: "11111111-1111-1111-1111-111111111111" });
-    await expect(reenviar("felipe.sturari@gmail.com")).rejects.toThrow(
-      /não encontrado/i,
-    );
+    await expect(reenviar("felipe.sturari@gmail.com")).rejects.toThrow(/não encontrado/i);
     expect(state.filtroUserIdNull).toBe(true);
     expect(state.sends).toHaveLength(0);
   });
 
   it("recusa pedido inexistente", async () => {
     state.pedido = null;
-    await expect(reenviar("felipe.sturari@gmail.com")).rejects.toThrow(
-      /não encontrado/i,
-    );
+    await expect(reenviar("felipe.sturari@gmail.com")).rejects.toThrow(/não encontrado/i);
   });
 
   it("reporta e-mail suprimido sem lançar erro", async () => {

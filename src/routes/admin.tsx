@@ -4,23 +4,26 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  atualizarAreaAdmin,
   atualizarProduto,
   atualizarStatusPedido,
+  criarAreaAdmin,
   criarProduto,
+  listarAreasAdmin,
   listarPedidosAdmin,
   listarProdutosAdmin,
   reembolsarPedido,
   sincronizarPedidoMP,
   verificarAdmin,
 } from "@/lib/admin.functions";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatCEP } from "@/lib/format";
+import { mensagemErro } from "@/lib/erros";
+import { ehRetirada } from "@/lib/retirada";
+import { ganhaFreteGratis, ganhaSacolaTermica, totalDePratos } from "@/lib/beneficios";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
-    meta: [
-      { title: "Admin — Painel" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Admin — Painel" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: AdminPage,
 });
@@ -44,8 +47,7 @@ const STATUS_LABEL: Record<StatusPedido, string> = {
   cancelado: "Cancelado",
 };
 
-
-type Tab = "pedidos" | "produtos";
+type Tab = "pedidos" | "produtos" | "frete";
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -59,7 +61,7 @@ function AdminPage() {
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
-        navigate({ to: "/auth" });
+        navigate({ to: "/auth", search: { redirect: "/admin" } });
         return;
       }
       try {
@@ -71,7 +73,7 @@ function AdminPage() {
         }
         setAuthorized(true);
       } catch {
-        navigate({ to: "/auth" });
+        navigate({ to: "/auth", search: { redirect: "/admin" } });
       } finally {
         if (!cancelled) setChecked(true);
       }
@@ -82,11 +84,7 @@ function AdminPage() {
   }, [navigate, verifyFn]);
 
   if (!checked) {
-    return (
-      <div className="p-8 text-sm text-muted-foreground">
-        Verificando acesso...
-      </div>
-    );
+    return <div className="p-8 text-sm text-muted-foreground">Verificando acesso...</div>;
   }
   if (!authorized) return null;
 
@@ -98,7 +96,7 @@ function AdminPage() {
           <button
             onClick={async () => {
               await supabase.auth.signOut();
-              navigate({ to: "/auth" });
+              navigate({ to: "/auth", search: { redirect: "/admin" } });
             }}
             className="rounded-md border border-input px-3 py-1.5 text-sm"
           >
@@ -107,7 +105,7 @@ function AdminPage() {
         </div>
 
         <div className="mb-6 flex gap-2 border-b border-border">
-          {(["pedidos", "produtos"] as Tab[]).map((t) => (
+          {(["pedidos", "produtos", "frete"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -122,7 +120,7 @@ function AdminPage() {
           ))}
         </div>
 
-        {tab === "pedidos" ? <PedidosTab /> : <ProdutosTab />}
+        {tab === "pedidos" ? <PedidosTab /> : tab === "produtos" ? <ProdutosTab /> : <FreteTab />}
       </div>
     </div>
   );
@@ -141,8 +139,7 @@ function PedidosTab() {
   });
 
   const mut = useMutation({
-    mutationFn: (v: { pedido_id: string; status: StatusPedido }) =>
-      updateFn({ data: v }),
+    mutationFn: (v: { pedido_id: string; status: StatusPedido }) => updateFn({ data: v }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-pedidos"] }),
   });
 
@@ -152,7 +149,7 @@ function PedidosTab() {
       qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
       alert("Reembolso solicitado com sucesso no Mercado Pago.");
     },
-    onError: (e: Error) => alert(e.message),
+    onError: (e: Error) => alert(mensagemErro(e)),
   });
 
   const syncMut = useMutation({
@@ -161,44 +158,36 @@ function PedidosTab() {
       qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
       alert(`Status sincronizado com o Mercado Pago: ${res.status}`);
     },
-    onError: (e: Error) => alert(e.message),
+    onError: (e: Error) => alert(mensagemErro(e)),
   });
 
-  if (pedidosQ.isLoading)
-    return <p className="text-sm text-muted-foreground">Carregando...</p>;
+  if (pedidosQ.isLoading) return <p className="text-sm text-muted-foreground">Carregando...</p>;
   if (pedidosQ.error)
-    return (
-      <p className="text-sm text-destructive">
-        {(pedidosQ.error as Error).message}
-      </p>
-    );
+    return <p className="text-sm text-destructive">{(pedidosQ.error as Error).message}</p>;
 
   return (
     <div className="space-y-4">
       {(pedidosQ.data ?? []).map((p: any) => (
-        <article
-          key={p.id}
-          className="rounded-lg border border-border bg-card p-4 shadow-sm"
-        >
+        <article key={p.id} className="rounded-lg border border-border bg-card p-4 shadow-sm">
           <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-xs text-muted-foreground">
-                #{p.id.slice(0, 8)} •{" "}
-                {new Date(p.created_at).toLocaleString("pt-BR")}
+                #{p.id.slice(0, 8)} • {new Date(p.created_at).toLocaleString("pt-BR")}
               </p>
               <p className="font-medium">
                 {p.clientes?.nome} — {p.clientes?.telefone}
               </p>
-              <p className="text-sm text-muted-foreground">
-                {p.clientes?.email}
-              </p>
+              <p className="text-sm text-muted-foreground">{p.clientes?.email}</p>
             </div>
             <div className="text-right">
-              <p className="text-lg font-semibold">
-                {formatBRL(Number(p.valor_total))}
-              </p>
+              <p className="text-lg font-semibold">{formatBRL(Number(p.valor_total))}</p>
+              {p.cupom_codigo && (
+                <p className="text-xs font-medium text-primary">
+                  Cupom {p.cupom_codigo}: −{formatBRL(Number(p.desconto ?? 0))}
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
-                Entrega:{" "}
+                {ehRetirada(p.observacoes) ? "Retirada" : "Entrega"}:{" "}
                 {new Date(p.horario_entrega).toLocaleString("pt-BR")}
               </p>
             </div>
@@ -207,19 +196,29 @@ function PedidosTab() {
           <div className="mb-3 text-sm">
             <p>
               {p.enderecos?.rua}, {p.enderecos?.numero}
-              {p.enderecos?.complemento ? ` — ${p.enderecos.complemento}` : ""}{" "}
-              • {p.enderecos?.bairro} • CEP {p.enderecos?.cep}
+              {p.enderecos?.complemento ? ` — ${p.enderecos.complemento}` : ""} •{" "}
+              {p.enderecos?.bairro} • CEP {p.enderecos?.cep}
             </p>
           </div>
 
           <ul className="mb-3 space-y-1 text-sm">
             {(p.itens_pedido ?? []).map((it: any, i: number) => (
               <li key={i}>
-                {it.quantidade}× {it.produtos?.nome} —{" "}
-                {formatBRL(Number(it.preco_unitario))}
+                {it.quantidade}× {it.produtos?.nome} — {formatBRL(Number(it.preco_unitario))}
               </li>
             ))}
           </ul>
+          {ehRetirada(p.observacoes) && (
+            <p className="mb-3 mr-2 inline-block rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+              Retirada na loja (não enviar)
+            </p>
+          )}
+          {ganhaSacolaTermica(totalDePratos(p.itens_pedido ?? [])) && (
+            <p className="mb-3 inline-block rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
+              Enviar com sacola térmica
+              {ganhaFreteGratis(totalDePratos(p.itens_pedido ?? [])) ? " · frete grátis" : ""}
+            </p>
+          )}
 
           {p.observacoes && (
             <p className="mb-3 rounded-md bg-muted/50 p-2 text-sm">
@@ -285,7 +284,6 @@ function PedidosTab() {
               </>
             )}
           </div>
-
         </article>
       ))}
       {pedidosQ.data && pedidosQ.data.length === 0 && (
@@ -347,7 +345,7 @@ function ProdutosTab() {
       setEditing(null);
       setErr(null);
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(mensagemErro(e)),
   });
 
   const updateMut = useMutation({
@@ -358,12 +356,11 @@ function ProdutosTab() {
       setEditing(null);
       setErr(null);
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(mensagemErro(e)),
   });
 
   const toggleAtivoMut = useMutation({
-    mutationFn: (p: { id: string; ativo: boolean }) =>
-      updateFn({ data: p }),
+    mutationFn: (p: { id: string; ativo: boolean }) => updateFn({ data: p }),
     onSuccess: invalidate,
   });
 
@@ -425,23 +422,15 @@ function ProdutosTab() {
     }
   };
 
-  if (produtosQ.isLoading)
-    return <p className="text-sm text-muted-foreground">Carregando...</p>;
+  if (produtosQ.isLoading) return <p className="text-sm text-muted-foreground">Carregando...</p>;
   if (produtosQ.error)
-    return (
-      <p className="text-sm text-destructive">
-        {(produtosQ.error as Error).message}
-      </p>
-    );
+    return <p className="text-sm text-destructive">{(produtosQ.error as Error).message}</p>;
 
   const submitting = createMut.isPending || updateMut.isPending;
 
   return (
     <div className="space-y-6">
-      <form
-        onSubmit={submit}
-        className="rounded-lg border border-border bg-card p-4 shadow-sm"
-      >
+      <form onSubmit={submit} className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold">
           {editing ? "Editar produto" : "Novo produto"}
         </h2>
@@ -457,9 +446,7 @@ function ProdutosTab() {
           <Field label="Categoria *">
             <input
               value={form.categoria}
-              onChange={(e) =>
-                setForm({ ...form, categoria: e.target.value })
-              }
+              onChange={(e) => setForm({ ...form, categoria: e.target.value })}
               className={inputCls}
               required
             />
@@ -492,9 +479,7 @@ function ProdutosTab() {
               step="1"
               min="0"
               value={form.gramatura_g}
-              onChange={(e) =>
-                setForm({ ...form, gramatura_g: e.target.value })
-              }
+              onChange={(e) => setForm({ ...form, gramatura_g: e.target.value })}
               className={inputCls}
             />
           </Field>
@@ -513,8 +498,7 @@ function ProdutosTab() {
                   }
                   setUploading(true);
                   try {
-                    const ext =
-                      file.name.split(".").pop()?.toLowerCase() || "jpg";
+                    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
                     const path = `${crypto.randomUUID()}.${ext}`;
                     const { error: upErr } = await supabase.storage
                       .from("produtos")
@@ -538,15 +522,11 @@ function ProdutosTab() {
                 disabled={uploading}
                 className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground disabled:opacity-50"
               />
-              {uploading && (
-                <p className="text-xs text-muted-foreground">Enviando...</p>
-              )}
+              {uploading && <p className="text-xs text-muted-foreground">Enviando...</p>}
               <input
                 type="text"
                 value={form.imagem_url}
-                onChange={(e) =>
-                  setForm({ ...form, imagem_url: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, imagem_url: e.target.value })}
                 placeholder="ou cole uma URL https://..."
                 className={inputCls}
               />
@@ -562,9 +542,7 @@ function ProdutosTab() {
           <Field label="Descrição" className="sm:col-span-2">
             <textarea
               value={form.descricao}
-              onChange={(e) =>
-                setForm({ ...form, descricao: e.target.value })
-              }
+              onChange={(e) => setForm({ ...form, descricao: e.target.value })}
               rows={3}
               className={inputCls}
             />
@@ -587,11 +565,7 @@ function ProdutosTab() {
             disabled={submitting}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
-            {submitting
-              ? "Salvando..."
-              : editing
-                ? "Salvar alterações"
-                : "Criar produto"}
+            {submitting ? "Salvando..." : editing ? "Salvar alterações" : "Criar produto"}
           </button>
           {editing && (
             <button
@@ -606,9 +580,7 @@ function ProdutosTab() {
       </form>
 
       <div className="space-y-2">
-        <h2 className="text-lg font-semibold">
-          Produtos ({produtosQ.data?.length ?? 0})
-        </h2>
+        <h2 className="text-lg font-semibold">Produtos ({produtosQ.data?.length ?? 0})</h2>
         <div className="space-y-2">
           {(produtosQ.data ?? []).map((p: any) => (
             <div
@@ -619,19 +591,14 @@ function ProdutosTab() {
             >
               <div className="flex min-w-0 items-center gap-3">
                 {p.imagem_url ? (
-                  <img
-                    src={p.imagem_url}
-                    alt={p.nome}
-                    className="h-12 w-12 rounded object-cover"
-                  />
+                  <img src={p.imagem_url} alt={p.nome} className="h-12 w-12 rounded object-cover" />
                 ) : (
                   <div className="h-12 w-12 rounded bg-muted" />
                 )}
                 <div className="min-w-0">
                   <p className="truncate font-medium">{p.nome}</p>
                   <p className="text-xs text-muted-foreground">
-                    {p.categoria} • {formatBRL(Number(p.preco))} • estoque{" "}
-                    {p.estoque}
+                    {p.categoria} • {formatBRL(Number(p.preco))} • estoque {p.estoque}
                     {p.gramatura_g ? ` • ${p.gramatura_g}g` : ""}
                   </p>
                 </div>
@@ -644,9 +611,7 @@ function ProdutosTab() {
                   Editar
                 </button>
                 <button
-                  onClick={() =>
-                    toggleAtivoMut.mutate({ id: p.id, ativo: !p.ativo })
-                  }
+                  onClick={() => toggleAtivoMut.mutate({ id: p.id, ativo: !p.ativo })}
                   disabled={toggleAtivoMut.isPending}
                   className="rounded-md border border-input px-3 py-1 text-xs"
                 >
@@ -656,9 +621,7 @@ function ProdutosTab() {
             </div>
           ))}
           {produtosQ.data && produtosQ.data.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Nenhum produto cadastrado.
-            </p>
+            <p className="text-sm text-muted-foreground">Nenhum produto cadastrado.</p>
           )}
         </div>
       </div>
@@ -666,8 +629,7 @@ function ProdutosTab() {
   );
 }
 
-const inputCls =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+const inputCls = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
 function Field({
   label,
@@ -683,5 +645,207 @@ function Field({
       <span className="mb-1 block font-medium">{label}</span>
       {children}
     </label>
+  );
+}
+
+// ============ ABA FRETE ============
+
+type AreaRow = {
+  id: string;
+  regiao: string | null;
+  descricao: string | null;
+  cep_inicio: string;
+  cep_fim: string;
+  taxa_entrega: number | string;
+  ativo: boolean;
+};
+
+function FreteTab() {
+  const listFn = useServerFn(listarAreasAdmin);
+  const updateFn = useServerFn(atualizarAreaAdmin);
+  const createFn = useServerFn(criarAreaAdmin);
+  const qc = useQueryClient();
+  const [err, setErr] = useState<string | null>(null);
+  // Valores digitados e ainda não salvos, por faixa.
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
+  const [nova, setNova] = useState({ regiao: "", cep_inicio: "", cep_fim: "", taxa: "" });
+
+  const areasQ = useQuery({ queryKey: ["admin-areas"], queryFn: () => listFn() });
+  const areas = (areasQ.data ?? []) as AreaRow[];
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-areas"] });
+
+  const updateMut = useMutation({
+    mutationFn: (p: { id: string; taxa_entrega?: number; ativo?: boolean }) =>
+      updateFn({ data: p }),
+    onSuccess: (_r, vars) => {
+      setErr(null);
+      setRascunho((r) => {
+        const { [vars.id]: _descartado, ...resto } = r;
+        return resto;
+      });
+      refresh();
+    },
+    onError: (e: Error) => setErr(mensagemErro(e)),
+  });
+
+  const createMut = useMutation({
+    mutationFn: (p: any) => createFn({ data: p }),
+    onSuccess: () => {
+      setErr(null);
+      setNova({ regiao: "", cep_inicio: "", cep_fim: "", taxa: "" });
+      refresh();
+    },
+    onError: (e: Error) => setErr(mensagemErro(e)),
+  });
+
+  const salvarTaxa = (a: AreaRow) => {
+    const valor = Number((rascunho[a.id] ?? "").replace(",", "."));
+    if (!Number.isFinite(valor) || valor < 0) {
+      setErr("Informe um valor de frete válido (ex.: 20 ou 20,50).");
+      return;
+    }
+    updateMut.mutate({ id: a.id, taxa_entrega: valor });
+  };
+
+  const adicionar = (e: React.FormEvent) => {
+    e.preventDefault();
+    const taxa = Number(nova.taxa.replace(",", "."));
+    if (!Number.isFinite(taxa) || nova.taxa.trim() === "") {
+      setErr("Informe o valor do frete (ex.: 20 ou 20,50).");
+      return;
+    }
+    createMut.mutate({
+      regiao: nova.regiao,
+      cep_inicio: nova.cep_inicio,
+      cep_fim: nova.cep_fim,
+      taxa_entrega: taxa,
+      ativo: true,
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        O frete é cobrado pela região do CEP de entrega. Se um CEP couber em mais de uma faixa, vale
+        a faixa mais estreita. CEPs fora de qualquer faixa ativa não são atendidos.
+      </p>
+
+      {err && (
+        <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</div>
+      )}
+
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="px-3 py-2">Região</th>
+              <th className="px-3 py-2">Faixa de CEP</th>
+              <th className="px-3 py-2">Frete (R$)</th>
+              <th className="px-3 py-2">Ativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {areasQ.isLoading && (
+              <tr>
+                <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
+                  Carregando...
+                </td>
+              </tr>
+            )}
+            {areas.map((a) => {
+              const editado = rascunho[a.id] !== undefined;
+              return (
+                <tr key={a.id} className={`border-t border-border ${a.ativo ? "" : "opacity-50"}`}>
+                  <td className="px-3 py-2 font-medium">
+                    {a.regiao || a.descricao}
+                    {a.descricao && a.regiao && a.descricao !== a.regiao && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {a.descricao}
+                      </span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                    {formatCEP(a.cep_inicio)} a {formatCEP(a.cep_fim)}
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        inputMode="decimal"
+                        aria-label={`Frete de ${a.regiao || a.descricao}`}
+                        className="w-24 rounded-md border border-input bg-background px-2 py-1"
+                        value={
+                          rascunho[a.id] ??
+                          String(Number(a.taxa_entrega).toFixed(2)).replace(".", ",")
+                        }
+                        onChange={(e) => setRascunho((r) => ({ ...r, [a.id]: e.target.value }))}
+                      />
+                      {editado && (
+                        <button
+                          type="button"
+                          onClick={() => salvarTaxa(a)}
+                          disabled={updateMut.isPending}
+                          className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                        >
+                          Salvar
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Faixa ${a.regiao || a.descricao} ativa`}
+                      checked={a.ativo}
+                      disabled={updateMut.isPending}
+                      onChange={(e) => updateMut.mutate({ id: a.id, ativo: e.target.checked })}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <form onSubmit={adicionar} className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <h3 className="font-semibold">Nova faixa</h3>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <input
+            placeholder="Região (ex.: Taguatinga)"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.regiao}
+            onChange={(e) => setNova({ ...nova, regiao: e.target.value })}
+          />
+          <input
+            placeholder="CEP inicial"
+            inputMode="numeric"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.cep_inicio}
+            onChange={(e) => setNova({ ...nova, cep_inicio: formatCEP(e.target.value) })}
+          />
+          <input
+            placeholder="CEP final"
+            inputMode="numeric"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.cep_fim}
+            onChange={(e) => setNova({ ...nova, cep_fim: formatCEP(e.target.value) })}
+          />
+          <input
+            placeholder="Frete (R$)"
+            inputMode="decimal"
+            className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            value={nova.taxa}
+            onChange={(e) => setNova({ ...nova, taxa: e.target.value })}
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={createMut.isPending}
+          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          {createMut.isPending ? "Adicionando..." : "Adicionar faixa"}
+        </button>
+      </form>
+    </div>
   );
 }

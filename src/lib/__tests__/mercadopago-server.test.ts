@@ -17,6 +17,16 @@ type Scenario = {
     estoque: number;
   }>;
   failInsertOn?: string;
+  cupons?: Array<{
+    codigo: string;
+    percentual: number;
+    ativo: boolean;
+    apenas_primeira_compra: boolean;
+    valido_ate: string | null;
+  }>;
+  /** Resposta da função cliente_ja_comprou. */
+  jaComprou?: boolean;
+  rpcChamadas?: unknown[];
 };
 
 const state: { supabase: unknown; inserts: Insert[]; scenario: Scenario | null } = {
@@ -45,16 +55,10 @@ function makeSupabaseMock(scenario: Scenario) {
           return Promise.resolve({ error: null }).then(resolve, reject);
         }
         if (table === "areas_cobertura") {
-          return Promise.resolve({ data: scenario.areas, error: null }).then(
-            resolve,
-            reject,
-          );
+          return Promise.resolve({ data: scenario.areas, error: null }).then(resolve, reject);
         }
         if (table === "produtos") {
-          return Promise.resolve({ data: scenario.produtos, error: null }).then(
-            resolve,
-            reject,
-          );
+          return Promise.resolve({ data: scenario.produtos, error: null }).then(resolve, reject);
         }
         return Promise.resolve({ data: [], error: null }).then(resolve, reject);
       } catch (e) {
@@ -63,10 +67,24 @@ function makeSupabaseMock(scenario: Scenario) {
     };
 
     const chain: Record<string, unknown> = {};
-    const methods = ["select", "eq", "in", "order", "not", "or"] as const;
+    let eqValor: unknown = null;
+    const methods = ["select", "in", "order", "not", "or"] as const;
     methods.forEach((m) => {
       chain[m] = () => chain;
     });
+    chain.eq = (_col: string, v: unknown) => {
+      eqValor = v;
+      return chain;
+    };
+    chain.maybeSingle = async () => {
+      if (table === "cupons") {
+        return {
+          data: (scenario.cupons ?? []).find((c) => c.codigo === eqValor) ?? null,
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    };
     chain.insert = (d: unknown) => {
       mode = "insert";
       insertData = d;
@@ -87,7 +105,11 @@ function makeSupabaseMock(scenario: Scenario) {
     chain.then = terminate;
     return chain;
   };
-  return { from };
+  const rpc = async (nome: string, args: unknown) => {
+    (scenario.rpcChamadas ??= []).push({ nome, args });
+    return { data: scenario.jaComprou ?? false, error: null };
+  };
+  return { from, rpc };
 }
 
 vi.mock("@/integrations/supabase/client.server", () => ({
@@ -133,9 +155,7 @@ describe("criarPedidoBase", () => {
   it("cria cliente, endereço, pedido e itens quando estoque é suficiente", async () => {
     state.supabase = makeSupabaseMock({
       areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
-      produtos: [
-        { id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 10 },
-      ],
+      produtos: [{ id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 10 }],
     });
 
     const result = await criarPedidoBase({ ...baseInput });
@@ -158,14 +178,18 @@ describe("criarPedidoBase", () => {
     expect(tables).toContain("itens_pedido");
 
     // CPF não vaza para tabela clientes.
-    const cliente = state.inserts.find((i) => i.table === "clientes")!
-      .data as Record<string, unknown>;
+    const cliente = state.inserts.find((i) => i.table === "clientes")!.data as Record<
+      string,
+      unknown
+    >;
     expect(cliente).not.toHaveProperty("cpf");
     expect(cliente.email).toBe("joao@example.com");
 
     // valor_total gravado no pedido bate com o retornado.
-    const pedido = state.inserts.find((i) => i.table === "pedidos")!
-      .data as Record<string, unknown>;
+    const pedido = state.inserts.find((i) => i.table === "pedidos")!.data as Record<
+      string,
+      unknown
+    >;
     expect(pedido.valor_total).toBe(115);
     expect(pedido.status).toBe("pendente");
   });
@@ -173,14 +197,10 @@ describe("criarPedidoBase", () => {
   it("rejeita quando produto está sem estoque suficiente e não grava nada", async () => {
     state.supabase = makeSupabaseMock({
       areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
-      produtos: [
-        { id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 1 },
-      ],
+      produtos: [{ id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 1 }],
     });
 
-    await expect(criarPedidoBase({ ...baseInput })).rejects.toThrow(
-      /estoque insuficiente/i,
-    );
+    await expect(criarPedidoBase({ ...baseInput })).rejects.toThrow(/estoque insuficiente/i);
     // Nenhum insert deve ter ocorrido — falha antes do banco ser tocado.
     expect(state.inserts).toHaveLength(0);
   });
@@ -188,22 +208,16 @@ describe("criarPedidoBase", () => {
   it("rejeita quando produto está zerado e não grava nada", async () => {
     state.supabase = makeSupabaseMock({
       areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
-      produtos: [
-        { id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 0 },
-      ],
+      produtos: [{ id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 0 }],
     });
-    await expect(criarPedidoBase({ ...baseInput })).rejects.toThrow(
-      /sem estoque/i,
-    );
+    await expect(criarPedidoBase({ ...baseInput })).rejects.toThrow(/sem estoque/i);
     expect(state.inserts).toHaveLength(0);
   });
 
   it("rejeita CEP fora da área de cobertura com mensagem clara", async () => {
     state.supabase = makeSupabaseMock({
       areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
-      produtos: [
-        { id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 10 },
-      ],
+      produtos: [{ id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 10 }],
     });
     await expect(
       criarPedidoBase({
@@ -241,13 +255,198 @@ describe("criarPedidoBase", () => {
   it("suporta taxa de entrega zerada (frete grátis)", async () => {
     state.supabase = makeSupabaseMock({
       areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 0 }],
-      produtos: [
-        { id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 10 },
-      ],
+      produtos: [{ id: "p1", nome: "Salmão", preco: 50, ativo: true, estoque: 10 }],
     });
     const result = await criarPedidoBase({ ...baseInput });
     expect(result.taxaEntrega).toBe(0);
     expect(result.valorTotal).toBe(result.subtotal);
     expect(result.valorTotal).toBe(100);
+  });
+});
+
+describe("criarPedidoBase com cupom", () => {
+  const cupons = [
+    {
+      codigo: "CARBO10",
+      percentual: 10,
+      ativo: true,
+      apenas_primeira_compra: true,
+      valido_ate: null,
+    },
+    {
+      codigo: "VELHO",
+      percentual: 20,
+      ativo: true,
+      apenas_primeira_compra: false,
+      valido_ate: "2020-01-01T00:00:00Z",
+    },
+  ];
+  const cenario = (extra: Partial<Scenario> = {}): Scenario => ({
+    areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
+    produtos: [{ id: "p1", nome: "Gnocchi", preco: 50, ativo: true, estoque: 10 }],
+    cupons,
+    ...extra,
+  });
+
+  beforeEach(() => {
+    process.env.CPF_HASH_SECRET = "segredo-de-teste";
+    state.inserts = [];
+  });
+
+  it("aplica 10% só sobre os produtos e grava cupom, desconto e hash do CPF", async () => {
+    const sc = cenario();
+    state.supabase = makeSupabaseMock(sc);
+    const r = await criarPedidoBase({ ...baseInput, cupom: " carbo10 " });
+    // 2 x 50 = 100; -10% = 90; + frete 15 = 105
+    expect(r.subtotal).toBe(100);
+    expect(r.desconto).toBe(10);
+    expect(r.valorTotal).toBe(105);
+    const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
+      string,
+      unknown
+    >;
+    expect(pedido.valor_total).toBe(105);
+    expect(pedido.cupom_codigo).toBe("CARBO10");
+    expect(pedido.desconto).toBe(10);
+    expect(pedido.cpf_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(pedido)).not.toContain("12345678909");
+    // a checagem de primeira compra recebe os dados de identificação
+    expect(sc.rpcChamadas?.[0]).toMatchObject({
+      nome: "cliente_ja_comprou",
+      args: { p_email: "joao@example.com", p_telefone: "61999999999" },
+    });
+  });
+
+  it("recusa quem já comprou e não cria nada", async () => {
+    state.supabase = makeSupabaseMock(cenario({ jaComprou: true }));
+    await expect(criarPedidoBase({ ...baseInput, cupom: "CARBO10" })).rejects.toThrow(
+      /primeira compra/,
+    );
+    expect(state.inserts.some((i) => i.table === "pedidos")).toBe(false);
+  });
+
+  it("recusa cupom inexistente ou expirado", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    await expect(criarPedidoBase({ ...baseInput, cupom: "NAOEXISTE" })).rejects.toThrow(/inválido/);
+    await expect(criarPedidoBase({ ...baseInput, cupom: "VELHO" })).rejects.toThrow(/inválido/);
+  });
+
+  it("sem cupom: sem desconto e sem consultar compras anteriores, mas guarda o hash do CPF", async () => {
+    const sc = cenario();
+    state.supabase = makeSupabaseMock(sc);
+    const r = await criarPedidoBase(baseInput);
+    expect(r.desconto).toBe(0);
+    expect(r.valorTotal).toBe(115);
+    expect(sc.rpcChamadas ?? []).toHaveLength(0);
+    const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
+      string,
+      unknown
+    >;
+    expect(pedido.cupom_codigo).toBeNull();
+    expect(pedido.cpf_hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe("criarPedidoBase: frete grátis a partir de 10 pratos", () => {
+  const cenario = (): Scenario => ({
+    areas: [{ cep_inicio: "71000000", cep_fim: "71999999", taxa_entrega: 15 }],
+    produtos: [{ id: "p1", nome: "Gnocchi", preco: 45, ativo: true, estoque: 99 }],
+  });
+  const com = (quantidade: number) => ({ ...baseInput, itens: [{ produto_id: "p1", quantidade }] });
+
+  beforeEach(() => {
+    state.inserts = [];
+  });
+
+  it("9 pratos ainda pagam frete; 10 não pagam", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    const nove = await criarPedidoBase(com(9));
+    expect(nove.taxaEntrega).toBe(15);
+    expect(nove.valorTotal).toBe(420);
+
+    state.supabase = makeSupabaseMock(cenario());
+    const dez = await criarPedidoBase(com(10));
+    expect(dez.taxaEntrega).toBe(0);
+    expect(dez.valorTotal).toBe(450);
+    const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
+      string,
+      unknown
+    >;
+    expect(pedido.valor_total).toBe(450);
+  });
+
+  it("conta as unidades de todos os itens somadas", async () => {
+    state.supabase = makeSupabaseMock({
+      ...cenario(),
+      produtos: [
+        { id: "p1", nome: "Ragu", preco: 45, ativo: true, estoque: 99 },
+        { id: "p2", nome: "Funghi", preco: 45, ativo: true, estoque: 99 },
+      ],
+    });
+    const r = await criarPedidoBase({
+      ...baseInput,
+      itens: [
+        { produto_id: "p1", quantidade: 6 },
+        { produto_id: "p2", quantidade: 5 },
+      ],
+    });
+    expect(r.taxaEntrega).toBe(0);
+  });
+});
+
+describe("criarPedidoBase: retirada na loja", () => {
+  const cenario = (): Scenario => ({
+    // nenhuma faixa: a retirada não pode depender de cobertura de CEP
+    areas: [],
+    produtos: [{ id: "p1", nome: "Gnocchi", preco: 45, ativo: true, estoque: 99 }],
+  });
+
+  beforeEach(() => {
+    state.inserts = [];
+  });
+
+  it("não cobra frete, não exige área e grava o endereço da loja (ignora o do navegador)", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    const r = await criarPedidoBase({
+      ...baseInput,
+      endereco: { ...baseInput.endereco, cep: "01310100", rua: "Rua Qualquer" },
+      observacoes: "sem cebola",
+      retirada: true,
+    });
+    expect(r.taxaEntrega).toBe(0);
+    expect(r.valorTotal).toBe(90);
+    const end = state.inserts.find((i) => i.table === "enderecos")?.data as Record<string, unknown>;
+    expect(end.cep).toBe("71503505");
+    expect(end.rua).toBe("SHIN CA 5");
+    expect(end.complemento).toBe("Ed. Solarium Center, Loja 87");
+    const pedido = state.inserts.find((i) => i.table === "pedidos")?.data as Record<
+      string,
+      unknown
+    >;
+    expect(pedido.observacoes).toBe("[RETIRADA NA LOJA] sem cebola");
+    expect(pedido.valor_total).toBe(90);
+  });
+
+  it("sem retirada, CEP fora da área continua recusado", async () => {
+    state.supabase = makeSupabaseMock(cenario());
+    await expect(criarPedidoBase(baseInput)).rejects.toThrow(/fora da área/);
+  });
+
+  it("cupom vale na retirada (10% sobre os pratos)", async () => {
+    process.env.CPF_HASH_SECRET = "segredo";
+    state.supabase = makeSupabaseMock({
+      ...cenario(),
+      cupons: [
+        {
+          codigo: "CARBO10",
+          percentual: 10,
+          ativo: true,
+          apenas_primeira_compra: false,
+          valido_ate: null,
+        },
+      ],
+    });
+    const r = await criarPedidoBase({ ...baseInput, retirada: true, cupom: "CARBO10" });
+    expect(r.valorTotal).toBe(81);
   });
 });

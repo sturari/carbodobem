@@ -21,6 +21,7 @@ export type Database = {
           cep_inicio: string
           created_at: string
           descricao: string | null
+          regiao: string | null
           id: string
           taxa_entrega: number
         }
@@ -30,6 +31,7 @@ export type Database = {
           cep_inicio: string
           created_at?: string
           descricao?: string | null
+          regiao?: string | null
           id?: string
           taxa_entrega?: number
         }
@@ -39,6 +41,7 @@ export type Database = {
           cep_inicio?: string
           created_at?: string
           descricao?: string | null
+          regiao?: string | null
           id?: string
           taxa_entrega?: number
         }
@@ -65,6 +68,33 @@ export type Database = {
           id?: string
           nome?: string
           telefone?: string
+        }
+        Relationships: []
+      }
+      cupons: {
+        Row: {
+          apenas_primeira_compra: boolean
+          ativo: boolean
+          codigo: string
+          created_at: string
+          percentual: number
+          valido_ate: string | null
+        }
+        Insert: {
+          apenas_primeira_compra?: boolean
+          ativo?: boolean
+          codigo: string
+          created_at?: string
+          percentual: number
+          valido_ate?: string | null
+        }
+        Update: {
+          apenas_primeira_compra?: boolean
+          ativo?: boolean
+          codigo?: string
+          created_at?: string
+          percentual?: number
+          valido_ate?: string | null
         }
         Relationships: []
       }
@@ -160,6 +190,9 @@ export type Database = {
       pedidos: {
         Row: {
           cliente_id: string
+          cpf_hash: string | null
+          cupom_codigo: string | null
+          desconto: number
           created_at: string
           endereco_id: string
           horario_entrega: string
@@ -175,6 +208,9 @@ export type Database = {
         }
         Insert: {
           cliente_id: string
+          cpf_hash?: string | null
+          cupom_codigo?: string | null
+          desconto?: number
           created_at?: string
           endereco_id: string
           horario_entrega: string
@@ -190,6 +226,9 @@ export type Database = {
         }
         Update: {
           cliente_id?: string
+          cpf_hash?: string | null
+          cupom_codigo?: string | null
+          desconto?: number
           created_at?: string
           endereco_id?: string
           horario_entrega?: string
@@ -309,7 +348,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      cliente_ja_comprou: {
+        Args: {
+          p_email: string | null
+          p_telefone: string | null
+          p_cpf_hash: string | null
+          p_user_id: string | null
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "user"

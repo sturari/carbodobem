@@ -48,44 +48,53 @@
 :root {
   --radius: 0.9rem;
 
-  /* Branco #FFFFFF */
-  --background: oklch(1 0 0);
-  /* Preto #000000 (levemente suavizado para leitura) */
-  --foreground: oklch(0.18 0 0);
+  /* Paleta da marca (manual de identidade, página 03):
+   * Verde Carbo #0b4a3d · Verde Sálvia #99AA8E · Branco #FFFFFF ·
+   * Preto #000000 · Creme Carbo #F2EFE7 (só como elemento gráfico/fundo suave).
+   */
+  --carbo: #0b4a3d;
+  --salvia: #99aa8e;
+  --creme: #f2efe7;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0 0);
+  --background: #ffffff;
+  /* Preto da marca, suavizado só no texto corrido para leitura confortável */
+  --foreground: #14201c;
 
-  /* Verde Carbo #0b4a3d */
-  --brand: oklch(0.368 0.064 175);
-  --brand-foreground: oklch(1 0 0);
+  --card: #ffffff;
+  --card-foreground: #14201c;
+  --popover: #ffffff;
+  --popover-foreground: #14201c;
 
-  --primary: oklch(0.368 0.064 175);
-  --primary-foreground: oklch(1 0 0);
+  --brand: var(--carbo);
+  --brand-foreground: #ffffff;
 
-  --secondary: oklch(0.95 0.02 172);
-  --secondary-foreground: oklch(0.368 0.064 175);
+  --primary: var(--carbo);
+  --primary-foreground: #ffffff;
 
-  --muted: oklch(0.965 0.006 172);
-  --muted-foreground: oklch(0.45 0.02 172);
+  /* Sálvia bem diluída: fundos de selos e áreas de apoio */
+  --secondary: color-mix(in srgb, var(--salvia) 22%, white);
+  --secondary-foreground: var(--carbo);
 
-  --accent: oklch(0.93 0.03 170);
-  --accent-foreground: oklch(0.368 0.064 175);
+  /* Creme Carbo: fundos neutros (campos vazios, faixas) */
+  --muted: var(--creme);
+  --muted-foreground: #55615c;
 
-  /* Verde Energia #0b8f6e (destaques, preço, CTA secundário) */
-  --warm: oklch(0.579 0.114 169);
+  --accent: color-mix(in srgb, var(--salvia) 32%, white);
+  --accent-foreground: var(--carbo);
 
-  /* Verde Energia claro (badge congelado) */
-  --cold: oklch(0.579 0.114 169);
+  /* Antes um verde fora da paleta: preços, botões de ação e seleção agora
+     usam o Verde Carbo, para o site ter uma cor só de destaque. */
+  --warm: var(--carbo);
+
+  /* Ícones de "frio/congelado": Verde Sálvia */
+  --cold: var(--salvia);
 
   --destructive: oklch(0.6 0.22 27);
   --destructive-foreground: oklch(1 0 0);
 
-  --border: oklch(0.9 0.01 172);
-  --input: oklch(0.9 0.01 172);
-  --ring: oklch(0.368 0.064 175);
+  --border: color-mix(in srgb, var(--salvia) 38%, white);
+  --input: color-mix(in srgb, var(--salvia) 70%, white);
+  --ring: var(--carbo);
 }
 
 .dark {
@@ -128,3 +137,144 @@
 @utility bg-warm { background-color: var(--warm); }
 @utility bg-cold { background-color: var(--cold); }
 @utility text-cold { color: var(--cold); }
+
+/* ---------- Animações da página inicial ----------
+ * Suaves e curtas. Desligadas para quem pede menos movimento no sistema.
+ */
+@keyframes cdb-entrada {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cdb-etapa {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cdb-flutuar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes cdb-pop {
+  0% { transform: scale(1.35); color: var(--warm); }
+  100% { transform: scale(1); }
+}
+@keyframes cdb-brilho {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+/* Entrada ao carregar; atraso por elemento com style="--d: 120ms". */
+.anim-entrada { animation: cdb-entrada 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+/* Troca de etapa dentro do card do prato. */
+.anim-etapa { animation: cdb-etapa 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+/* Card "flutuante": sobe e desce devagar; para quando o mouse está em cima. */
+.anim-flutuar { animation: cdb-flutuar 6s ease-in-out infinite; }
+.anim-flutuar:hover, .anim-flutuar:focus-within { animation-play-state: paused; }
+/* Número da quantidade "pula" a cada mudança. */
+.anim-pop { display: inline-block; animation: cdb-pop 0.3s ease-out; }
+/* Brilho passando no espaço da foto. */
+.anim-brilho {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in oklab, white 55%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: cdb-brilho 2.4s ease-in-out infinite;
+}
+/* Aparece ao rolar até o elemento (navegadores sem suporte mostram direto). */
+@supports (animation-timeline: view()) {
+  .anim-revelar {
+    animation: cdb-entrada linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+}
+
+/* ---------- Animações de texto ---------- */
+@keyframes cdb-palavra {
+  from { transform: translateY(105%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes cdb-sublinhar {
+  to { background-size: 100% 0.14em; }
+}
+@keyframes cdb-foco {
+  from { opacity: 0; filter: blur(8px); letter-spacing: 0.06em; }
+  to { opacity: 1; filter: blur(0); letter-spacing: normal; }
+}
+@keyframes cdb-reflexo {
+  0%, 72% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(230%) skewX(-20deg); }
+}
+@keyframes cdb-revelar {
+  from { opacity: 0; transform: translateY(36px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Título palavra por palavra: cada palavra sobe de dentro de uma "janela". */
+.palavra-mascara {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* folga para acentos e letras com perna (ç, q, p) não serem cortados */
+  padding: 0.08em 0 0.14em;
+  margin: -0.08em 0 -0.14em;
+}
+.palavra {
+  display: inline-block;
+  animation: cdb-palavra 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+/* Sublinhado sálvia que se desenha sob o trecho em destaque. */
+.sublinhado-animado {
+  background-image: linear-gradient(var(--salvia), var(--salvia));
+  background-repeat: no-repeat;
+  background-position: 0 94%;
+  background-size: 0% 0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: cdb-sublinhar 0.9s cubic-bezier(0.6, 0, 0.2, 1) var(--d, 1100ms) forwards;
+}
+/* Frase que entra "focando" (de desfocada para nítida). */
+.anim-foco { animation: cdb-foco 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+/* Reflexo que passa de tempos em tempos (cupom). */
+/* vertical-align: com overflow hidden, um inline-block perde a linha de base
+   do texto e "sobe"; middle o mantém alinhado à frase. */
+.anim-reflexo { position: relative; overflow: hidden; vertical-align: middle; }
+.anim-reflexo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent);
+  animation: cdb-reflexo 4.5s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+/* Aparece ao entrar na tela (controlado pelo componente Revelar). */
+.revelar-escondido { opacity: 0; transform: translateY(36px) scale(0.97); }
+.revelar-visivel { animation: cdb-revelar 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-entrada, .anim-etapa, .anim-flutuar, .anim-pop, .anim-brilho, .anim-revelar,
+  .palavra, .anim-foco, .revelar-visivel, .anim-reflexo::after {
+    animation: none !important;
+  }
+  .revelar-escondido { opacity: 1; transform: none; }
+  .sublinhado-animado { animation: none; background-size: 100% 0.14em; }
+}
+
+/* ---------- Elemento gráfico da marca ----------
+ * Creme Carbo em baixa opacidade sobre fundo branco/claro (manual, pág. 03).
+ * A imagem não se repete (as bordas não se encaixam): ela cobre a área.
+ * Ajuste --marca-opacidade (0.4 a 0.6) e --marca-mascara por elemento.
+ */
+.marca-fundo { position: relative; isolation: isolate; }
+.marca-fundo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/marca/elemento-grafico.webp") center / cover no-repeat;
+  opacity: var(--marca-opacidade, 0.6);
+  -webkit-mask-image: var(--marca-mascara, none);
+  mask-image: var(--marca-mascara, none);
+}
+/* Versão presa à tela (páginas longas, como a finalização). */
+.marca-fundo-fixo::before { position: fixed; }

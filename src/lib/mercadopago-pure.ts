@@ -108,3 +108,6 @@ export function verifyMercadoPagoSignature(params: {
     return false;
   }
 }
+
+// Cálculo do desconto fica em desconto.ts (também usado no navegador).
+export { calcularDesconto } from "@/lib/desconto";

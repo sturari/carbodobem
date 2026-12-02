@@ -11,12 +11,21 @@ import {
   regerarPagamentoPix,
 } from "@/lib/mercadopago.functions";
 import { toast } from "sonner";
-import { formatBRL } from "@/lib/format";
 import {
-  calcularOpcoesParcelas,
-  MIN_PARCELAMENTO_BRL,
-  totalComJuros,
-} from "@/lib/parcelamento";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { formatBRL } from "@/lib/format";
+import { mensagemErro } from "@/lib/erros";
+import { calcularDesconto } from "@/lib/desconto";
+import { CampoCupom, type CupomUI } from "@/components/checkout/CampoCupom";
+import { calcularOpcoesParcelas, MIN_PARCELAMENTO_BRL, totalComJuros } from "@/lib/parcelamento";
 
 type DadosPedido = {
   cliente: { nome: string; telefone: string; email: string; cpf: string };
@@ -32,11 +41,18 @@ type DadosPedido = {
   horario_entrega: string;
   itens: Array<{ produto_id: string; quantidade: number }>;
   observacoes: string | null;
+  retirada?: boolean;
+  cupom?: string | null;
 };
 
 type Props = {
   dados: DadosPedido;
+  /** Subtotal dos produtos + frete, antes do cupom. */
   valorTotal: number;
+  /** Subtotal só dos produtos (base do desconto). */
+  subtotal: number;
+  cupom: CupomUI | null;
+  onCupomChange: (c: CupomUI | null) => void;
   onCriado?: () => void;
 };
 
@@ -100,15 +116,25 @@ function luhnValido(numero: string): boolean {
   return soma % 10 === 0;
 }
 
-
-export function PagamentoMP({ dados, valorTotal, onCriado }: Props) {
+export function PagamentoMP({
+  dados: dadosBase,
+  valorTotal: valorSemDesconto,
+  subtotal,
+  cupom,
+  onCupomChange,
+  onCriado,
+}: Props) {
+  // Prévia do desconto; o servidor recalcula ao criar o pedido.
+  const desconto = cupom ? calcularDesconto(subtotal, cupom.percentual) : 0;
+  const valorTotal = Number((valorSemDesconto - desconto).toFixed(2));
+  const dados: DadosPedido = { ...dadosBase, cupom: cupom?.codigo ?? null };
   const navigate = useNavigate();
   const [metodo, setMetodo] = useState<Metodo | null>(null);
   // Trava anti-duplicação: uma vez que um pedido foi criado no MP,
   // não permitimos que o usuário volte e recrie outro sem confirmar.
-  const [pedidoAtivo, setPedidoAtivo] = useState<{ id: string; metodo: Metodo } | null>(
-    null,
-  );
+  const [pedidoAtivo, setPedidoAtivo] = useState<{ id: string; metodo: Metodo } | null>(null);
+
+  const [confirmandoTroca, setConfirmandoTroca] = useState(false);
 
   function handlePedidoCriado(id: string, m: Metodo) {
     setPedidoAtivo({ id, metodo: m });
@@ -119,26 +145,32 @@ export function PagamentoMP({ dados, valorTotal, onCriado }: Props) {
       setMetodo(null);
       return;
     }
-    const ok = window.confirm(
-      `Você já iniciou um pagamento (pedido #${pedidoAtivo.id.slice(0, 8)}). ` +
-        `Se trocar de método, este pedido permanece pendente até você concluir ou ` +
-        `ele expirar. Deseja continuar mesmo assim?`,
-    );
-    if (ok) {
-      setPedidoAtivo(null);
-      setMetodo(null);
-    }
+    setConfirmandoTroca(true);
+  }
+
+  function confirmarTroca() {
+    setConfirmandoTroca(false);
+    setPedidoAtivo(null);
+    setMetodo(null);
   }
 
   return (
     <div className="space-y-4">
       <h2 className="font-display text-lg font-bold">Pagamento</h2>
 
+      <CampoCupom
+        cupom={cupom}
+        desconto={desconto}
+        bloqueado={!!pedidoAtivo}
+        dados={dados}
+        onChange={onCupomChange}
+      />
+
       {pedidoAtivo && !metodo && (
         <div className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs text-foreground">
           Pagamento em andamento para o pedido{" "}
-          <span className="font-mono">#{pedidoAtivo.id.slice(0, 8)}</span>. Termine
-          este pagamento antes de iniciar outro.
+          <span className="font-mono">#{pedidoAtivo.id.slice(0, 8)}</span>. Termine este pagamento
+          antes de iniciar outro.
         </div>
       )}
 
@@ -205,6 +237,23 @@ export function PagamentoMP({ dados, valorTotal, onCriado }: Props) {
           onVoltar={tentarVoltar}
         />
       )}
+
+      <AlertDialog open={confirmandoTroca} onOpenChange={setConfirmandoTroca}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Trocar de método de pagamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você já iniciou um pagamento
+              {pedidoAtivo ? ` (pedido #${pedidoAtivo.id.slice(0, 8)})` : ""}. Se trocar de método,
+              este pedido permanece pendente até você concluir o pagamento ou ele expirar.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continuar neste pagamento</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmarTroca}>Trocar de método</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -292,7 +341,7 @@ function FluxoPix({
         setStatus(r.status);
         onPedidoCriado?.(r.pedido_id);
       } catch (e) {
-        setErro(e instanceof Error ? e.message : "Erro ao gerar Pix.");
+        setErro(mensagemErro(e, "Erro ao gerar Pix."));
         submissaoRef.current = false;
       } finally {
         setCarregando(false);
@@ -379,7 +428,7 @@ function FluxoPix({
       setStatus(r.status);
       setAgora(Date.now());
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível gerar um novo Pix.");
+      setErro(mensagemErro(e, "Não foi possível gerar um novo Pix."));
     } finally {
       setRegerando(false);
     }
@@ -411,7 +460,9 @@ function FluxoPix({
   if (erro) {
     return (
       <div className="space-y-3">
-        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{erro}</div>
+        <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {erro}
+        </div>
         <button onClick={onVoltar} className="text-sm text-primary underline">
           Escolher outro método
         </button>
@@ -589,7 +640,7 @@ function FluxoCartao({
         if (!window.MercadoPago) throw new Error("SDK do Mercado Pago não carregou.");
         setMp(new window.MercadoPago(publicKey, { locale: "pt-BR" }));
       } catch (e) {
-        setErroSdk(e instanceof Error ? e.message : "Erro carregando pagamento.");
+        setErroSdk(mensagemErro(e, "Erro carregando pagamento."));
       } finally {
         setCarregandoSdk(false);
       }
@@ -690,7 +741,7 @@ function FluxoCartao({
         setErro("Pagamento recusado pela operadora. Tente outro cartão.");
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao processar cartão.");
+      setErro(mensagemErro(e, "Erro ao processar cartão."));
     } finally {
       setProcessando(false);
     }
@@ -721,8 +772,8 @@ function FluxoCartao({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        🔒 Seus dados são enviados criptografados diretamente ao Mercado Pago. O servidor da loja não
-        armazena o número do cartão.
+        🔒 Seus dados são enviados criptografados diretamente ao Mercado Pago. O servidor da loja
+        não armazena o número do cartão.
       </p>
 
       <label className="block">
@@ -809,9 +860,7 @@ function FluxoCartao({
           {opcoesParcelas.map((op) => (
             <option key={op.n} value={op.n}>
               {op.n}x de {formatBRL(op.valorParcela)}
-              {op.temJuros
-                ? ` (total ${formatBRL(op.total)} c/ juros)`
-                : " sem juros"}
+              {op.temJuros ? ` (total ${formatBRL(op.total)} c/ juros)` : " sem juros"}
             </option>
           ))}
         </select>
@@ -821,7 +870,6 @@ function FluxoCartao({
           </p>
         )}
       </label>
-
 
       {erro && (
         <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -906,7 +954,7 @@ function FluxoRedirect({
         /* usuário clica no link */
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao iniciar pagamento.");
+      setErro(mensagemErro(e, "Erro ao iniciar pagamento."));
       submissaoRef.current = false;
     } finally {
       setCarregando(false);

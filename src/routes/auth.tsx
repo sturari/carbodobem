@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useSearch, Link } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { mensagemErro } from "@/lib/erros";
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
@@ -54,7 +55,7 @@ function AuthPage() {
     if (mode === "signin") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setLoading(false);
-      if (error) return setError(error.message);
+      if (error) return setError(mensagemErro(error));
       navigate({ to: destino });
     } else {
       const { data, error } = await supabase.auth.signUp({
@@ -63,7 +64,7 @@ function AuthPage() {
         options: { emailRedirectTo: `${window.location.origin}${destino}` },
       });
       setLoading(false);
-      if (error) return setError(error.message);
+      if (error) return setError(mensagemErro(error));
       if (data.session) {
         navigate({ to: destino });
       } else {

@@ -30,45 +30,41 @@ describe("calcularItensPedido", () => {
   });
 
   it("rejeita produto inativo", () => {
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "c", quantidade: 1 }], 0),
-    ).toThrow(/indisponível/i);
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "c", quantidade: 1 }], 0)).toThrow(
+      /indisponível/i,
+    );
   });
 
   it("rejeita produto sem estoque", () => {
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "d", quantidade: 1 }], 0),
-    ).toThrow(/sem estoque/i);
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "d", quantidade: 1 }], 0)).toThrow(
+      /sem estoque/i,
+    );
   });
 
   it("rejeita quantidade acima do estoque", () => {
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "b", quantidade: 5 }], 0),
-    ).toThrow(/estoque insuficiente/i);
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "b", quantidade: 5 }], 0)).toThrow(
+      /estoque insuficiente/i,
+    );
   });
 
   it("rejeita produto inexistente", () => {
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "zzz", quantidade: 1 }], 0),
-    ).toThrow(/inválido/i);
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "zzz", quantidade: 1 }], 0)).toThrow(
+      /inválido/i,
+    );
   });
 
   it("rejeita quantidade zero/negativa/fracionária", () => {
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "a", quantidade: 0 }], 0),
-    ).toThrow();
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "a", quantidade: -1 }], 0),
-    ).toThrow();
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "a", quantidade: 0 }], 0)).toThrow();
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "a", quantidade: -1 }], 0)).toThrow();
     expect(() =>
       calcularItensPedido(produtos, [{ produto_id: "a", quantidade: 1.5 }], 0),
     ).toThrow();
   });
 
   it("rejeita taxa negativa", () => {
-    expect(() =>
-      calcularItensPedido(produtos, [{ produto_id: "a", quantidade: 1 }], -1),
-    ).toThrow(/taxa/i);
+    expect(() => calcularItensPedido(produtos, [{ produto_id: "a", quantidade: 1 }], -1)).toThrow(
+      /taxa/i,
+    );
   });
 
   it("rejeita pedido vazio", () => {
@@ -86,16 +82,16 @@ describe("verifyMercadoPagoSignature", () => {
   const header = `ts=${ts},v1=${v1}`;
 
   it("aceita assinatura válida", () => {
-    expect(
-      verifyMercadoPagoSignature({ signatureHeader: header, requestId, dataId, secret }),
-    ).toBe(true);
+    expect(verifyMercadoPagoSignature({ signatureHeader: header, requestId, dataId, secret })).toBe(
+      true,
+    );
   });
 
   it("rejeita v1 adulterado", () => {
     const bad = header.replace(v1, "0".repeat(v1.length));
-    expect(
-      verifyMercadoPagoSignature({ signatureHeader: bad, requestId, dataId, secret }),
-    ).toBe(false);
+    expect(verifyMercadoPagoSignature({ signatureHeader: bad, requestId, dataId, secret })).toBe(
+      false,
+    );
   });
 
   it("rejeita quando dataId difere", () => {
@@ -121,12 +117,12 @@ describe("verifyMercadoPagoSignature", () => {
   });
 
   it("rejeita header ausente/malformado", () => {
-    expect(
-      verifyMercadoPagoSignature({ signatureHeader: null, requestId, dataId, secret }),
-    ).toBe(false);
-    expect(
-      verifyMercadoPagoSignature({ signatureHeader: "abc", requestId, dataId, secret }),
-    ).toBe(false);
+    expect(verifyMercadoPagoSignature({ signatureHeader: null, requestId, dataId, secret })).toBe(
+      false,
+    );
+    expect(verifyMercadoPagoSignature({ signatureHeader: "abc", requestId, dataId, secret })).toBe(
+      false,
+    );
     expect(
       verifyMercadoPagoSignature({
         signatureHeader: "ts=1,v1=",
@@ -165,5 +161,20 @@ describe("verifyMercadoPagoSignature", () => {
         secret: "",
       }),
     ).toBe(false);
+  });
+});
+
+describe("calcularDesconto", () => {
+  it("10% sobre o subtotal, com 2 casas", async () => {
+    const { calcularDesconto } = await import("@/lib/mercadopago-pure");
+    expect(calcularDesconto(45, 10)).toBe(4.5);
+    expect(calcularDesconto(135, 10)).toBe(13.5);
+    expect(calcularDesconto(33.33, 10)).toBe(3.33);
+  });
+  it("sem subtotal ou percentual não há desconto; nunca passa de 100%", async () => {
+    const { calcularDesconto } = await import("@/lib/mercadopago-pure");
+    expect(calcularDesconto(0, 10)).toBe(0);
+    expect(calcularDesconto(50, 0)).toBe(0);
+    expect(calcularDesconto(50, 150)).toBe(50);
   });
 });

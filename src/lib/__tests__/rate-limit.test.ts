@@ -76,9 +76,7 @@ describe("enforceRateLimit", () => {
   it("conta separadamente por IP", async () => {
     const enforce = await limiter();
     for (let i = 0; i < 5; i++) await enforce(OPTS);
-    await expect(
-      enforce({ ...OPTS, key: "reenvio-confirmacao:9.9.9.9" }),
-    ).resolves.toBeUndefined();
+    await expect(enforce({ ...OPTS, key: "reenvio-confirmacao:9.9.9.9" })).resolves.toBeUndefined();
   });
 });
 
@@ -89,9 +87,7 @@ describe("clientKeyFromHeaders", () => {
 
   it("prioriza o primeiro IP de x-forwarded-for", async () => {
     const { clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
-    expect(clientKeyFromHeaders(h({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }))).toBe(
-      "1.2.3.4",
-    );
+    expect(clientKeyFromHeaders(h({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }))).toBe("1.2.3.4");
   });
 
   it("cai para x-real-ip, cf-connecting-ip e unknown", async () => {

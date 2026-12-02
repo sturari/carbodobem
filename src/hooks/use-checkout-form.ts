@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isCPFValido, onlyDigits } from "@/lib/format";
 import { validarCEP } from "@/lib/cep.functions";
+import { listaEmTexto } from "@/lib/frete";
+import { mensagemErro } from "@/lib/erros";
 
 export interface ClienteState {
   nome: string;
@@ -9,6 +11,11 @@ export interface ClienteState {
   email: string;
   cpf: string;
 }
+
+export type Verificacao =
+  | { tipo: "ok"; area: string | null; taxa: number }
+  | { tipo: "fora"; regioes: string[] }
+  | { tipo: "erro"; texto: string };
 
 export interface EnderecoState {
   cep: string;
@@ -46,6 +53,11 @@ export function useCheckoutForm() {
   const [emailConfirm, setEmailConfirm] = useState("");
   const [cepInput, setCepInput] = useState("");
   const [taxaEntrega, setTaxaEntrega] = useState<number | null>(null);
+  // Região de entrega encontrada para o CEP (ex.: "Águas Claras").
+  const [areaEntrega, setAreaEntrega] = useState<string | null>(null);
+  // Resultado do botão "Verificar" (etapa do CEP).
+  const [verificacao, setVerificacao] = useState<Verificacao | null>(null);
+  const [verificando, setVerificando] = useState(false);
   const [endereco, setEndereco] = useState<EnderecoState>(enderecoVazio);
   const [horario, setHorario] = useState("");
   const [obs, setObs] = useState("");
@@ -73,17 +85,58 @@ export function useCheckoutForm() {
     return true;
   }
 
+  /**
+   * Botão "Verificar": só consulta a área de entrega e mostra o resultado ao
+   * lado do campo; não avança de etapa nem altera o endereço do pedido.
+   */
+  async function verificarCEP() {
+    setErro(null);
+    setVerificacao(null);
+    const cepDigits = onlyDigits(cepInput);
+    if (cepDigits.length !== 8) {
+      setVerificacao({ tipo: "erro", texto: "Informe o CEP completo, com 8 números." });
+      return;
+    }
+    setVerificando(true);
+    try {
+      const res = await fnValidarCEP({ data: { cep: cepDigits } });
+      setVerificacao(
+        res.atende
+          ? { tipo: "ok", area: res.area ?? null, taxa: res.taxa_entrega }
+          : { tipo: "fora", regioes: res.regioes },
+      );
+    } catch (e: unknown) {
+      setVerificacao({
+        tipo: "erro",
+        texto: mensagemErro(e, "Não foi possível verificar agora. Tente novamente."),
+      });
+    } finally {
+      setVerificando(false);
+    }
+  }
+
   async function executarEtapa2(): Promise<boolean> {
     setErro(null);
     setCarregando(true);
     try {
       const cepDigits = onlyDigits(cepInput);
+      if (cepDigits.length !== 8) {
+        setErro("Informe o CEP completo, com 8 números.");
+        return false;
+      }
       const res = await fnValidarCEP({ data: { cep: cepDigits } });
       if (!res.atende) {
-        setErro("Puxa! Ainda não entregamos nesse CEP.");
+        setTaxaEntrega(null);
+        setAreaEntrega(null);
+        setErro(
+          res.regioes.length > 0
+            ? `Puxa! Ainda não entregamos nesse CEP. Hoje atendemos ${listaEmTexto(res.regioes)}.`
+            : "Puxa! Ainda não entregamos nesse CEP.",
+        );
         return false;
       }
       setTaxaEntrega(res.taxa_entrega);
+      setAreaEntrega(res.area ?? null);
       setEndereco((p) => ({
         ...p,
         cep: res.cep,
@@ -94,7 +147,7 @@ export function useCheckoutForm() {
       }));
       return true;
     } catch (e: unknown) {
-      setErro(e instanceof Error ? e.message : "Erro ao validar CEP.");
+      setErro(mensagemErro(e, "Não foi possível validar o CEP agora. Tente novamente."));
       return false;
     } finally {
       setCarregando(false);
@@ -136,6 +189,11 @@ export function useCheckoutForm() {
     setCepInput,
     taxaEntrega,
     setTaxaEntrega,
+    areaEntrega,
+    verificacao,
+    setVerificacao,
+    verificando,
+    verificarCEP,
     endereco,
     setEndereco,
     horario,

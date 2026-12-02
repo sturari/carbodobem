@@ -45,11 +45,11 @@ export const criarPedido = createServerFn({ method: "POST" })
       .select("cep_inicio, cep_fim, taxa_entrega")
       .eq("ativo", true);
     if (areasErr) throw new Error(areasErr.message);
-    const area = (areas ?? []).find(
-      (a) => data.endereco.cep >= a.cep_inicio && data.endereco.cep <= a.cep_fim,
-    );
+    const { encontrarArea } = await import("@/lib/frete");
+    const area = encontrarArea(data.endereco.cep, areas ?? []);
     if (!area) throw new Error("CEP fora da área de cobertura.");
-    const taxa = Number(area.taxa_entrega);
+    const { freteCobrado, totalDePratos } = await import("@/lib/beneficios");
+    const taxa = freteCobrado(Number(area.taxa_entrega), totalDePratos(data.itens));
 
     // 2) busca preços atuais dos produtos
     const ids = data.itens.map((i) => i.produto_id);

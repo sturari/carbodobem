@@ -1,3 +1,4 @@
+import { mensagemErro } from "@/lib/erros";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -66,7 +67,7 @@ function ReenviarConfirmacao({ pedidoId }: { pedidoId: string }) {
       }
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Não foi possível reenviar o e-mail.",
+        mensagemErro(err, "Não foi possível reenviar o e-mail."),
       );
     } finally {
       setEnviando(false);
