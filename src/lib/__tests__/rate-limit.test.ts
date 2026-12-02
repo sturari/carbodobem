@@ -80,6 +80,35 @@ describe("enforceRateLimit", () => {
   });
 });
 
+describe("enforceRateLimit com a função atômica do banco", () => {
+  it("usa consumir_limite quando existe e bloqueia com os segundos devolvidos", async () => {
+    const mod = await import("@/integrations/supabase/client.server");
+    const admin = mod.supabaseAdmin as any;
+    store.clear();
+    const chamadas: any[] = [];
+    let respostas = [0, 0, 42];
+    admin.rpc = async (nome: string, args: any) => {
+      chamadas.push({ nome, args });
+      return { data: respostas.shift(), error: null };
+    };
+    try {
+      const enforce = await limiter();
+      await enforce(OPTS);
+      await enforce(OPTS);
+      await expect(enforce({ ...OPTS, message: "Aguarde {s}s" })).rejects.toThrow("Aguarde 42s");
+      expect(chamadas[0]).toEqual({
+        nome: "consumir_limite",
+        args: { p_chave: OPTS.key, p_limite: 5, p_janela_segundos: 600 },
+      });
+      // Não caiu no modo antigo (tabela intocada).
+      expect(store.size).toBe(0);
+    } finally {
+      delete admin.rpc;
+      respostas = [];
+    }
+  });
+});
+
 describe("clientKeyFromHeaders", () => {
   const h = (map: Record<string, string>) => ({
     get: (n: string) => map[n] ?? null,
@@ -88,6 +117,18 @@ describe("clientKeyFromHeaders", () => {
   it("prioriza o primeiro IP de x-forwarded-for", async () => {
     const { clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
     expect(clientKeyFromHeaders(h({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }))).toBe("1.2.3.4");
+  });
+
+  it("na Vercel, prefere x-vercel-forwarded-for e x-real-ip ao x-forwarded-for", async () => {
+    const { clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
+    expect(
+      clientKeyFromHeaders(
+        h({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "2.2.2.2", "x-vercel-forwarded-for": "3.3.3.3" }),
+      ),
+    ).toBe("3.3.3.3");
+    expect(clientKeyFromHeaders(h({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "2.2.2.2" }))).toBe(
+      "2.2.2.2",
+    );
   });
 
   it("cai para x-real-ip, cf-connecting-ip e unknown", async () => {

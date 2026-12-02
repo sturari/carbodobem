@@ -20,10 +20,12 @@ export interface TemplateEntry {
 import { template as pedidoConfirmadoTemplate } from './pedido-confirmado'
 import { template as pedidoSaiuParaEntregaTemplate } from './pedido-saiu-para-entrega'
 import { template as pedidoEntregueTemplate } from './pedido-entregue'
+import { template as pedidoNovoAdminTemplate } from './pedido-novo-admin'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'pedido-confirmado': pedidoConfirmadoTemplate,
   'pedido-saiu-para-entrega': pedidoSaiuParaEntregaTemplate,
   'pedido-entregue': pedidoEntregueTemplate,
+  'pedido-novo-admin': pedidoNovoAdminTemplate,
 }
 

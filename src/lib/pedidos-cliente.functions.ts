@@ -108,12 +108,20 @@ export const reenviarEmailConfirmacaoConvidado = createServerFn({ method: "POST"
     const { getRequest } = await import("@tanstack/react-start/server");
     const { enforceRateLimit, clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
     const ip = clientKeyFromHeaders(getRequest().headers);
+    const message =
+      "Muitos reenvios de e-mail. Aguarde {s}s e tente novamente ou fale com o atendimento.";
     await enforceRateLimit({
       key: `reenvio-confirmacao:${ip}`,
       limit: 5,
       windowSeconds: 600,
-      message:
-        "Muitos reenvios de e-mail. Aguarde {s}s e tente novamente ou fale com o atendimento.",
+      message,
+    });
+    // Por pedido também: trocar de IP não permite encher a caixa do cliente.
+    await enforceRateLimit({
+      key: `reenvio-confirmacao:pedido:${data.pedido_id}`,
+      limit: 3,
+      windowSeconds: 3600,
+      message,
     });
 
     const { reenviarConfirmacaoConvidado } = await import("@/lib/reenviar-confirmacao.server");

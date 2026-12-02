@@ -23,7 +23,7 @@ export async function reenviarConfirmacaoConvidado(params: {
     .from("pedidos")
     .select(
       `
-      id, user_id, valor_total, desconto, cupom_codigo, horario_entrega, observacoes,
+      id, user_id, status, valor_total, desconto, cupom_codigo, horario_entrega, observacoes,
       clientes:cliente_id ( nome, email ),
       enderecos:endereco_id ( cep, rua, numero, complemento, bairro, cidade, uf ),
       itens_pedido ( quantidade, preco_unitario, produtos:produto_id ( nome ) )
@@ -40,6 +40,10 @@ export async function reenviarConfirmacaoConvidado(params: {
   const emailInformado = params.email.trim().toLowerCase();
   if (!cliente || cliente.email.trim().toLowerCase() !== emailInformado) {
     throw new Error("E-mail não corresponde ao pedido.");
+  }
+  // "Pedido confirmado" só existe depois do pagamento aprovado.
+  if (pedido.status === "pendente" || pedido.status === "cancelado") {
+    throw new Error("O e-mail de confirmação é enviado depois que o pagamento é aprovado.");
   }
 
   const itens = (
