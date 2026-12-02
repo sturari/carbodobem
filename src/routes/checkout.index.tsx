@@ -252,7 +252,7 @@ function CheckoutPage() {
 
         <Stepper etapa={etapa} />
 
-        <div className="mt-6 grid gap-6 md:grid-cols-[1fr_320px]">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
           <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_12px_32px_-18px_rgba(11,74,61,0.25)] sm:p-6">
             {etapa === 1 && (
               <div className="space-y-4">
