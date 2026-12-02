@@ -157,9 +157,9 @@ function Home() {
                     <Truck className="h-6 w-6" />
                   </span>
                   <p className="text-base text-foreground">
-                    A partir de <strong className="text-primary">10 pratos</strong>, você recebe{" "}
-                    <strong className="text-primary">frete grátis</strong> e a{" "}
-                    <strong className="text-primary">sacola térmica</strong>.
+                    A partir de <strong className="text-primary">10 pratos</strong>, você recebe uma{" "}
+                    <strong className="text-primary">sacola térmica</strong> +{" "}
+                    <strong className="text-primary">frete grátis</strong>.
                   </p>
                 </div>
               </div>

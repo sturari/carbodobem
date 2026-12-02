@@ -52,9 +52,9 @@ export const MOLHOS: Molho[] = [
       PRINCIPAL,
       {
         rotulo: "Molho",
-        destaque: "Ragu encorpado à moda italiana",
+        destaque: "Ragu italiano de carne moída",
         texto:
-          "Carne moída cozida lentamente em fogo baixo e incorporada ao molho de tomates assados feito na casa.",
+          "Ragu encorpado feito com carne moída cozida lentamente em fogo baixo. Servido junto ao nosso molho rústico de tomates assados, preparado na casa.",
       },
     ],
   },
