@@ -52,16 +52,16 @@ function Home() {
             <div className="anim-entrada flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <Snowflake className="h-3.5 w-3.5" />
-                Ultracongelados saudáveis
+                Tudo zero trigo e zero adição de óleos vegetais
               </span>
             </div>
             <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
-              <Palavras texto="Comida de verdade," atraso={100} />{" "}
+              <Palavras texto="Ultracongelados saudáveis," atraso={100} />{" "}
               <span
-                style={{ "--d": "1000ms" } as React.CSSProperties}
+                style={{ "--d": "950ms" } as React.CSSProperties}
                 className="sublinhado-animado text-primary"
               >
-                <Palavras texto="na hora que você escolher." inicio={3} atraso={100} />
+                <Palavras texto="sem gosto de congelado" inicio={2} atraso={100} />
               </span>
             </h1>
             <p
