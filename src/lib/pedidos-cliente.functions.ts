@@ -3,16 +3,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
 /**
- * Retorna os pedidos criados pelo usuário autenticado, com itens e endereço.
- * Usa supabaseAdmin server-side, mas filtra estritamente por user_id da sessão
- * validada — nenhum cliente pode ver pedidos de outro.
+ * Retorna os pedidos do usuário autenticado, com itens e endereço: os feitos
+ * logado (user_id) e os feitos sem conta com o mesmo e-mail confirmado
+ * (ver pedidos-conta.server.ts). Usa supabaseAdmin server-side, mas filtra
+ * estritamente pela sessão validada — nenhum cliente vê pedidos de outro.
  */
 export const listarMeusPedidos = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { idsPedidosConvidadoDoUsuario } = await import("@/lib/pedidos-conta.server");
+    const convidado = await idsPedidosConvidadoDoUsuario(supabaseAdmin, context.userId);
     const { data, error } = await supabaseAdmin
       .from("pedidos")
       .select(
@@ -23,7 +24,11 @@ export const listarMeusPedidos = createServerFn({ method: "GET" })
         itens_pedido ( quantidade, preco_unitario, produtos:produto_id ( nome, imagem_url ) )
         `,
       )
-      .eq("user_id", context.userId)
+      .or(
+        convidado.length > 0
+          ? `user_id.eq.${context.userId},id.in.(${convidado.join(",")})`
+          : `user_id.eq.${context.userId}`,
+      )
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
@@ -34,9 +39,7 @@ export const buscarMeuPedido = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) => z.object({ pedido_id: z.string().uuid() }).parse(raw))
   .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: pedido, error } = await supabaseAdmin
       .from("pedidos")
       .select(
@@ -48,10 +51,22 @@ export const buscarMeuPedido = createServerFn({ method: "POST" })
         `,
       )
       .eq("id", data.pedido_id)
-      .eq("user_id", context.userId)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return pedido;
+    if (!pedido) return null;
+    // Do usuário (feito logado) ou feito sem conta com o mesmo e-mail confirmado.
+    const { data: dono } = await supabaseAdmin
+      .from("pedidos")
+      .select("user_id")
+      .eq("id", data.pedido_id)
+      .maybeSingle();
+    if (dono?.user_id === context.userId) return pedido;
+    if (dono?.user_id == null) {
+      const { idsPedidosConvidadoDoUsuario } = await import("@/lib/pedidos-conta.server");
+      const convidado = await idsPedidosConvidadoDoUsuario(supabaseAdmin, context.userId);
+      if (convidado.includes(data.pedido_id)) return pedido;
+    }
+    return null;
   });
 
 /**
@@ -62,9 +77,7 @@ export const buscarMeuPedido = createServerFn({ method: "POST" })
 export const buscarPedidoConvidado = createServerFn({ method: "POST" })
   .inputValidator((raw) => z.object({ pedido_id: z.string().uuid() }).parse(raw))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: pedido, error } = await supabaseAdmin
       .from("pedidos")
       .select(
@@ -89,15 +102,11 @@ export const buscarPedidoConvidado = createServerFn({ method: "POST" })
  */
 export const reenviarEmailConfirmacaoConvidado = createServerFn({ method: "POST" })
   .inputValidator((raw) =>
-    z
-      .object({ pedido_id: z.string().uuid(), email: z.string().email() })
-      .parse(raw),
+    z.object({ pedido_id: z.string().uuid(), email: z.string().email() }).parse(raw),
   )
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
-    const { enforceRateLimit, clientKeyFromHeaders } = await import(
-      "@/lib/rate-limit.server"
-    );
+    const { enforceRateLimit, clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
     const ip = clientKeyFromHeaders(getRequest().headers);
     await enforceRateLimit({
       key: `reenvio-confirmacao:${ip}`,
@@ -107,9 +116,7 @@ export const reenviarEmailConfirmacaoConvidado = createServerFn({ method: "POST"
         "Muitos reenvios de e-mail. Aguarde {s}s e tente novamente ou fale com o atendimento.",
     });
 
-    const { reenviarConfirmacaoConvidado } = await import(
-      "@/lib/reenviar-confirmacao.server"
-    );
+    const { reenviarConfirmacaoConvidado } = await import("@/lib/reenviar-confirmacao.server");
     return reenviarConfirmacaoConvidado({
       pedidoId: data.pedido_id,
       email: data.email,

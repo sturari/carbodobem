@@ -201,10 +201,12 @@ function Sucesso() {
         <div className="mt-6 rounded-xl border border-primary/20 bg-primary/5 p-4 text-left text-sm">
           <p className="font-semibold">Quer acompanhar esse e outros pedidos mais facilmente?</p>
           <p className="mt-1 text-muted-foreground">
-            Crie uma conta em segundos — ela é opcional e não muda nada no pedido atual.
+            Crie uma conta em segundos <strong>com o mesmo e-mail usado neste pedido</strong>:
+            depois de confirmar o e-mail, este e os próximos pedidos aparecem em “Meus pedidos”.
           </p>
           <Link
             to="/auth"
+            search={{ redirect: "/meus-pedidos" }}
             className="mt-3 inline-block rounded-full border border-primary px-4 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition"
           >
             Criar conta
