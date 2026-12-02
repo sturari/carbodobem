@@ -121,8 +121,7 @@ function Home() {
                     e ganhe <strong className="text-primary">10% de desconto</strong>.
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Válido somente na primeira compra. Aplique na etapa de pagamento; o desconto
-                    vale sobre os pratos, não sobre a entrega.
+                    Válido somente na primeira compra. Aplique na etapa de pagamento.
                   </p>
                 </div>
               </div>
@@ -152,8 +151,8 @@ function Home() {
                     <Truck className="h-6 w-6" />
                   </span>
                   <p className="text-base text-foreground">
-                    A partir de <strong className="text-primary">10 pratos</strong>, você
-                    recebe <strong className="text-primary">frete grátis</strong> e a{" "}
+                    A partir de <strong className="text-primary">10 pratos</strong>, você recebe{" "}
+                    <strong className="text-primary">frete grátis</strong> e a{" "}
                     <strong className="text-primary">sacola térmica</strong>.
                   </p>
                 </div>
