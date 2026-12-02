@@ -408,7 +408,6 @@ export function PratoDestaque({
         <div className="space-y-4 p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-xl font-bold">{PRATO_DESTAQUE.nome}</h2>
-            <span className="font-display text-2xl font-bold text-warm">{formatBRL(preco)}</span>
           </div>
           <div
             key={etapa.tipo === "quantidade" ? `q-${etapa.produtoId}` : etapa.tipo}

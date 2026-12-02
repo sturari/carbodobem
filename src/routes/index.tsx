@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Snowflake, Clock, MapPin, Truck } from "lucide-react";
+import { Snowflake, Clock, MapPin, Truck, WheatOff } from "lucide-react";
 import { IconeMarca } from "@/components/IconeMarca";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
@@ -51,17 +51,17 @@ function Home() {
           <div className="max-w-2xl">
             <div className="anim-entrada flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <Snowflake className="h-3.5 w-3.5" />
-                Ultracongelados saudáveis
+                <WheatOff className="h-4 w-4" aria-hidden="true" />
+                Tudo zero trigo e zero adição de óleos vegetais
               </span>
             </div>
             <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
-              <Palavras texto="Comida de verdade," atraso={100} />{" "}
+              <Palavras texto="Ultracongelados saudáveis," atraso={100} />{" "}
               <span
-                style={{ "--d": "1000ms" } as React.CSSProperties}
+                style={{ "--d": "950ms" } as React.CSSProperties}
                 className="sublinhado-animado text-primary"
               >
-                <Palavras texto="na hora que você escolher." inicio={3} atraso={100} />
+                <Palavras texto="sem gosto de congelado" inicio={2} atraso={100} />
               </span>
             </h1>
             <p
@@ -121,8 +121,7 @@ function Home() {
                     e ganhe <strong className="text-primary">10% de desconto</strong>.
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Válido somente na primeira compra. Aplique na etapa de pagamento; o desconto
-                    vale sobre os pratos, não sobre a entrega.
+                    Válido somente na primeira compra. Aplique na etapa de pagamento.
                   </p>
                 </div>
               </div>
@@ -152,8 +151,8 @@ function Home() {
                     <Truck className="h-6 w-6" />
                   </span>
                   <p className="text-base text-foreground">
-                    A partir de <strong className="text-primary">10 pratos</strong>, você
-                    recebe <strong className="text-primary">frete grátis</strong> e a{" "}
+                    A partir de <strong className="text-primary">10 pratos</strong>, você recebe{" "}
+                    <strong className="text-primary">frete grátis</strong> e a{" "}
                     <strong className="text-primary">sacola térmica</strong>.
                   </p>
                 </div>
