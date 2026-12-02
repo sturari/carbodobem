@@ -3,7 +3,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ImageIcon, Minus, PlayCircle, Plus, VolumeX } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { formatBRL } from "@/lib/format";
-import { MOLHOS, PRATO_DESTAQUE, VIDEO_PRIMEIRA_VEZ, type Molho } from "@/lib/pre-lancamento";
+import {
+  MOLHOS,
+  PRATO_DESTAQUE,
+  VIDEO_PRIMEIRA_VEZ,
+  faixaGramatura,
+  type Molho,
+} from "@/lib/pre-lancamento";
 
 type ProdutoDb = {
   id: string;
@@ -142,6 +148,9 @@ export function PratoDestaque({
     (etapa.tipo === "molho" || etapa.tipo === "outro" ? previa : null) ??
     (etapa.tipo === "quantidade" ? etapa.produtoId : etapa.tipo === "outro" ? ultimoMolho : null) ??
     "base";
+  // Peso do molho em destaque; antes de escolher, a faixa ("330–340 g").
+  const molhoAtivo = MOLHOS.find((m) => m.produtoId === fotoAtiva);
+  const gramaturaExibida = molhoAtivo ? `${molhoAtivo.gramatura} g` : faixaGramatura();
   // Fotos já carregadas (até carregar, ou se o arquivo faltar, fica o espaço reservado).
   const [carregadas, setCarregadas] = useState<Set<string>>(new Set());
   const marcarCarregada = (chave: string) =>
@@ -409,7 +418,7 @@ export function PratoDestaque({
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-xl font-bold">{PRATO_DESTAQUE.nome}</h2>
             <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
-              {PRATO_DESTAQUE.gramatura} g
+              {gramaturaExibida}
             </span>
           </div>
           <div
@@ -482,7 +491,7 @@ export function CardAmostra({ molho }: { molho: Molho }) {
                       Gramatura
                     </p>
                     <p className="font-semibold text-foreground">
-                      {PRATO_DESTAQUE.gramatura} g por prato
+                      {molho.gramatura} g por prato
                     </p>
                   </div>
                 </div>

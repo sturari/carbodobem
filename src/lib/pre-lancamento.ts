@@ -16,8 +16,6 @@ export const PRATO_DESTAQUE = {
   nome: "Gnocchi artesanal",
   /** Preço exibido enquanto os produtos não carregam do banco. */
   precoExibido: 45,
-  /** Peso de cada prato (gramas). */
-  gramatura: 340,
   /** Foto do nhoque sem molho (antes de escolher). Arquivos em public/pratos/. */
   imagem: "/pratos/gnocchi.webp",
 };
@@ -41,6 +39,8 @@ export type Molho = {
    * Lista vazia = aparece "Descrição do prato em breve.".
    */
   sobre: SobreBloco[];
+  /** Peso do prato com este molho (gramas). */
+  gramatura: number;
 };
 
 export const MOLHOS: Molho[] = [
@@ -48,6 +48,7 @@ export const MOLHOS: Molho[] = [
     produtoId: "bd98eddb-5bc4-4c09-b463-1a6e105e6ab6",
     nome: "Ragu italiano de carne moída",
     imagem: "/pratos/gnocchi-ragu.webp",
+    gramatura: 330,
     sobre: [
       PRINCIPAL,
       {
@@ -62,6 +63,7 @@ export const MOLHOS: Molho[] = [
     produtoId: "9cba67e7-ff11-4845-993a-ec9ddb45649d",
     nome: "Funghi e shitake ao vinho branco",
     imagem: "/pratos/gnocchi-funghi.webp",
+    gramatura: 340,
     sobre: [
       PRINCIPAL,
       {
@@ -73,6 +75,14 @@ export const MOLHOS: Molho[] = [
     ],
   },
 ];
+
+/** Gramatura para exibir antes de escolher o molho: "340 g" ou a faixa "330–340 g". */
+export function faixaGramatura(molhos: Molho[] = MOLHOS): string {
+  const pesos = molhos.map((m) => m.gramatura);
+  const min = Math.min(...pesos);
+  const max = Math.max(...pesos);
+  return min === max ? `${min} g` : `${min}–${max} g`;
+}
 
 export const VIDEO_PRIMEIRA_VEZ = {
   src: "/videos/tutorial-primeira-vez.mp4",

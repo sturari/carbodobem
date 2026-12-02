@@ -53,7 +53,9 @@ const formatEntrega = (iso?: string) => {
   if (!iso) return ''
   try {
     const d = new Date(iso)
+    // Fuso fixo: o servidor da Vercel roda em UTC.
     return d.toLocaleString('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
       weekday: 'long',
       day: '2-digit',
       month: 'long',

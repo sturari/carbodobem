@@ -114,6 +114,7 @@ describe("aplicarStatusPagamento", () => {
     expect(state.pedidos.p2!.status).toBe("pagamento_confirmado");
     expect(state.emails).toEqual([
       { template: "pedido-confirmado", to: "ana@example.com", key: "pedido-confirmado-p2" },
+      { template: "pedido-novo-admin", to: "", key: "pedido-novo-admin-p2" },
     ]);
   });
 
