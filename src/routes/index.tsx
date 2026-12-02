@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Snowflake, Clock, MapPin, Truck, WheatOff, ThermometerSnowflake } from "lucide-react";
 import { IconeMarca } from "@/components/IconeMarca";
+import { ComoChegar, ConsultaCep } from "@/components/CepEComoChegar";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
 import { ProdutoCard } from "@/components/ProdutoCard";
@@ -179,6 +180,16 @@ function Home() {
               </Revelar>
               <Revelar atraso={300} className="lg:order-3 lg:mt-20">
                 <CardAmostra molho={MOLHOS[1]} />
+              </Revelar>
+            </div>
+
+            {/* Consultar CEP e "Como chegar" (retirada na loja) */}
+            <div className="mt-16 grid gap-6 md:mt-20 lg:grid-cols-2">
+              <Revelar className="h-full">
+                <ConsultaCep />
+              </Revelar>
+              <Revelar atraso={150} className="h-full">
+                <ComoChegar />
               </Revelar>
             </div>
 
