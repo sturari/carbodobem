@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Snowflake, Clock, MapPin, Truck } from "lucide-react";
+import { Snowflake, Clock, MapPin, Truck, WheatOff } from "lucide-react";
 import { IconeMarca } from "@/components/IconeMarca";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
@@ -51,7 +51,7 @@ function Home() {
           <div className="max-w-2xl">
             <div className="anim-entrada flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <Snowflake className="h-3.5 w-3.5" />
+                <WheatOff className="h-4 w-4" aria-hidden="true" />
                 Tudo zero trigo e zero adição de óleos vegetais
               </span>
             </div>
