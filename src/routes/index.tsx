@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Snowflake, Clock, MapPin, Truck, WheatOff } from "lucide-react";
+import { Snowflake, Clock, MapPin, Truck, WheatOff, ThermometerSnowflake } from "lucide-react";
 import { IconeMarca } from "@/components/IconeMarca";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
@@ -71,7 +71,7 @@ function Home() {
               Sua rotina pede praticidade.{"\n"}
               Seu prato quer sabor. E você merece qualidade!
             </p>
-            <div className="mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 text-sm text-muted-foreground sm:flex sm:flex-wrap sm:gap-4">
               <div
                 style={{ "--d": "700ms" } as React.CSSProperties}
                 className="anim-entrada flex items-center gap-1.5"
@@ -89,6 +89,12 @@ function Home() {
                 className="anim-entrada flex items-center gap-1.5"
               >
                 <Snowflake className="h-4 w-4 text-cold" /> Sabor preservado
+              </div>
+              <div
+                style={{ "--d": "1000ms" } as React.CSSProperties}
+                className="anim-entrada flex items-center gap-1.5"
+              >
+                <ThermometerSnowflake className="h-4 w-4 text-cold" /> Sem cristais de gelo
               </div>
             </div>
             {PRE_LANCAMENTO && (
@@ -237,7 +243,7 @@ function Home() {
                       .
                     </p>
                     <p className="mt-3 text-sm text-foreground/80 md:text-base">
-                      *Apenas azeite de oliva extravirgem ou óleo de coco, conforme a receita.
+                      *Apenas azeite de oliva extravirgem.
                     </p>
                   </section>
                 </div>
