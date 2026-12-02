@@ -21,6 +21,7 @@ function makeAdmin() {
         patch: Record<string, unknown>;
         id?: string;
         statusEq?: string;
+        statusIn?: string[];
       } = { mode: "select", patch: {} };
 
       const chain: Record<string, unknown> = {};
@@ -33,6 +34,11 @@ function makeAdmin() {
         if (col === "status") ctx.statusEq = val;
         return chain;
       };
+      chain.in = (col: string, vals: string[]) => {
+        if (col === "status") ctx.statusIn = vals;
+        return chain;
+      };
+      chain.maybeSingle = async () => ({ data: null, error: null });
       chain.update = (patch: Record<string, unknown>) => {
         ctx.mode = "update";
         ctx.patch = patch;
@@ -41,8 +47,13 @@ function makeAdmin() {
       chain.then = (resolve: (v: unknown) => void, reject: (e: unknown) => void) => {
         if (ctx.mode === "update") {
           if (ctx.id) {
+            // Emula `.in("status", [...])`: só atualiza se o status atual estiver na lista.
+            const atual = state.pedidos.find((p) => p.id === ctx.id);
+            if (ctx.statusIn && atual && !ctx.statusIn.includes(String(atual.status))) {
+              return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+            }
             state.updates.push({ id: ctx.id, patch: ctx.patch });
-            return Promise.resolve({ data: null, error: null }).then(resolve, reject);
+            return Promise.resolve({ data: [{ id: ctx.id }], error: null }).then(resolve, reject);
           }
           // update em lote (expiração)
           const alvo = state.pedidos.filter((p) => p.status === "pendente");

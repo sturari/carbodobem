@@ -30,12 +30,17 @@ const checkoutSchema = pedidoBaseSchema.extend({
   origin: z.string().url().optional(),
 });
 
-const cartaoSchema = pedidoBaseSchema.extend({
+export const cartaoSchema = pedidoBaseSchema.extend({
   cartao: z.object({
     token: z.string().min(1),
     payment_method_id: z.string().min(1),
     installments: z.number().int().positive().max(12),
-    issuer_id: z.string().nullable().optional(),
+    // O SDK do Mercado Pago devolve o emissor como número; aceita os dois.
+    issuer_id: z
+      .union([z.string(), z.number()])
+      .transform((v) => String(v))
+      .nullable()
+      .optional(),
   }),
 });
 
@@ -52,11 +57,9 @@ async function resolveUserId(): Promise<string | undefined> {
     const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
     if (!token) return undefined;
     const { createClient } = await import("@supabase/supabase-js");
-    const supa = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
+    const supa = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const { data } = await supa.auth.getUser(token);
     return data.user?.id;
   } catch {
@@ -71,9 +74,7 @@ async function resolveUserId(): Promise<string | undefined> {
  */
 async function limitarPagamento(rota: string): Promise<void> {
   const { getRequestHeader } = await import("@tanstack/react-start/server");
-  const { enforceRateLimit, clientKeyFromHeaders } = await import(
-    "@/lib/rate-limit.server"
-  );
+  const { enforceRateLimit, clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
   const headers = {
     get: (name: string) => getRequestHeader(name) ?? null,
   };
@@ -162,7 +163,6 @@ export const confirmarPagamentoMercadoPago = createServerFn({ method: "POST" })
       paymentId: data.payment_id,
     });
   });
-
 
 /**
  * Prévia do cupom para o botão "Aplicar" do pagamento. O desconto é

@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Clock, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock, Loader2, RefreshCw, XCircle } from "lucide-react";
 import React from "react";
 
 import { confirmarPagamentoMercadoPago } from "@/lib/mercadopago.functions";
 import { useCart } from "@/lib/cart-store";
+import { descreverHorarioEntrega } from "@/lib/entrega-texto";
+import { ENDERECO_LOJA_TEXTO } from "@/lib/retirada";
 
 export const Route = createFileRoute("/checkout/sucesso")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -57,6 +59,10 @@ function Sucesso() {
   const { pedido, status, payment_id, collection_id, collection_status } = Route.useSearch();
   const fnConfirmarPagamento = useServerFn(confirmarPagamentoMercadoPago);
   const [statusConfirmado, setStatusConfirmado] = React.useState<string | null>(null);
+  const [entrega, setEntrega] = React.useState<{
+    horario_entrega: string | null;
+    retirada: boolean;
+  } | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
   const [carregando, setCarregando] = React.useState(false);
 
@@ -71,6 +77,7 @@ function Sucesso() {
         data: { pedido_id: pedido, payment_id: paymentId },
       });
       setStatusConfirmado(res.status);
+      if (res.entrega) setEntrega(res.entrega);
     } catch (e: unknown) {
       // Nunca expor detalhes técnicos (validação/zod/erros do provedor) ao cliente.
       console.error("[checkout/sucesso] falha ao confirmar pagamento", e);
@@ -132,6 +139,23 @@ function Sucesso() {
         <h1 className="mt-4 font-display text-2xl font-bold">{config.titulo}</h1>
         <p className="mt-2 text-muted-foreground">{config.msg}</p>
 
+        {entrega &&
+          finalStatus !== "recusado" &&
+          descreverHorarioEntrega(entrega.horario_entrega) && (
+            <div className="mt-5 rounded-xl bg-secondary px-4 py-3 text-left">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
+                <CalendarClock className="h-4 w-4" />
+                {entrega.retirada ? "Retirada na loja" : "Entrega agendada"}
+              </p>
+              <p className="mt-1 font-display text-base font-semibold text-foreground first-letter:uppercase">
+                {descreverHorarioEntrega(entrega.horario_entrega)}
+              </p>
+              {entrega.retirada && (
+                <p className="mt-1 text-xs text-muted-foreground">{ENDERECO_LOJA_TEXTO}</p>
+              )}
+            </div>
+          )}
+
         <div className="mt-4 space-y-1 text-xs text-muted-foreground">
           {pedido && (
             <p>
@@ -144,8 +168,7 @@ function Sucesso() {
             </p>
           )}
           <p>
-            Status:{" "}
-            <span className="font-semibold capitalize text-foreground">{finalStatus}</span>
+            Status: <span className="font-semibold capitalize text-foreground">{finalStatus}</span>
           </p>
         </div>
 

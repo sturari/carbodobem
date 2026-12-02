@@ -19,12 +19,12 @@ const corsHeaders = {
 export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
   server: {
     handlers: {
-      OPTIONS: async () =>
-        new Response(null, { status: 204, headers: corsHeaders }),
+      OPTIONS: async () => new Response(null, { status: 204, headers: corsHeaders }),
 
       POST: async ({ request }: { request: Request }) => {
         const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
-        const { getMercadoPagoConfig, mapMercadoPagoStatus } = await import("@/lib/mercadopago.server");
+        const { getMercadoPagoConfig, mapMercadoPagoStatus } =
+          await import("@/lib/mercadopago.server");
         let accessToken: string;
         try {
           accessToken = getMercadoPagoConfig().accessToken;
@@ -50,8 +50,7 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
         }
 
         const dataId =
-          url.searchParams.get("data.id") ||
-          (bodyJson?.data?.id ? String(bodyJson.data.id) : null);
+          url.searchParams.get("data.id") || (bodyJson?.data?.id ? String(bodyJson.data.id) : null);
         const type = url.searchParams.get("type") || bodyJson?.type || bodyJson?.action;
 
         const okSig = verifyMercadoPagoSignature({ signatureHeader, requestId, dataId, secret });
@@ -86,16 +85,16 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago")({
         }
 
         const novoStatus = mapMercadoPagoStatus(payment.status).pedidoStatus;
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin
-          .from("pedidos")
-          .update({
+        try {
+          // Atualiza o pedido e, se o pagamento acabou de ser aprovado, envia
+          // o e-mail "Pedido confirmado" (uma única vez).
+          const { aplicarStatusPagamento } = await import("@/lib/pedido-status.server");
+          await aplicarStatusPagamento({
+            pedidoId,
+            paymentId: String(payment.id),
             status: novoStatus,
-            mercadopago_payment_id: String(payment.id),
-          })
-          .eq("id", pedidoId);
-
-        if (error) {
+          });
+        } catch (error) {
           console.error("[MP webhook] erro update pedido", error);
           return new Response("DB error", { status: 500, headers: corsHeaders });
         }
