@@ -1,4 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createHash, timingSafeEqual } from "crypto";
+
+/** Compara segredos em tempo constante (hash antes: tamanhos iguais). */
+function segredoConfere(recebido: string, aceitos: string[]): boolean {
+  const h = (v: string) => createHash("sha256").update(v).digest();
+  const r = h(recebido);
+  let ok = false;
+  for (const a of aceitos) ok = timingSafeEqual(r, h(a)) || ok;
+  return ok;
+}
 
 /**
  * Rotina de manutenção de pedidos (chamada por cron ou manualmente).
@@ -11,7 +21,8 @@ import { createFileRoute } from "@tanstack/react-router";
  *   Header: Authorization: Bearer <CRON_SECRET>  (a Vercel envia sozinha)
  *   Usa os valores padrão (reconciliar + expirar).
  *
- * Segurança: exige o segredo CRON_SECRET; nunca retorna dados pessoais.
+ * Segurança: exige o segredo CRON_SECRET (comparação em tempo constante);
+ * sem segredo configurado a rota fica fechada; nunca retorna dados pessoais.
  */
 async function executar(request: Request): Promise<Response> {
   // CRON_SECRET: uso manual/externo.
@@ -24,7 +35,7 @@ async function executar(request: Request): Promise<Response> {
   }
   const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   const provided = request.headers.get("x-cron-secret") ?? bearer;
-  if (!provided || !aceitos.includes(provided)) {
+  if (!provided || !segredoConfere(provided, aceitos)) {
     return new Response("Unauthorized", { status: 401 });
   }
 

@@ -11,8 +11,73 @@
  * - pedidos já "em_preparo", "saiu_para_entrega" ou "entregue" não mudam.
  */
 import { ehRetirada } from "@/lib/retirada";
+import {
+  conferirPagamento,
+  mapMercadoPagoStatus,
+  type PagamentoParaConferir,
+} from "@/lib/mercadopago-pure";
 
 export type StatusPedidoPagamento = "pendente" | "pagamento_confirmado" | "cancelado";
+
+/**
+ * Porta de entrada para qualquer pagamento lido da API do Mercado Pago
+ * (webhook, tela de confirmação, cartão, rotina diária, painel). Antes de
+ * mexer no pedido, confere `external_reference` (e o pedido esperado, quando
+ * houver) e, se aprovado, moeda e valor contra o `valor_total` do banco.
+ * Pagamento que não confere não altera nada e fica registrado no log.
+ */
+export async function aplicarPagamentoMercadoPago(params: {
+  payment: PagamentoParaConferir;
+  pedidoIdEsperado?: string | null;
+}): Promise<
+  | { ok: true; pedidoId: string; status: StatusPedidoPagamento; confirmadoAgora: boolean }
+  | { ok: false; motivo: string }
+> {
+  const { payment, pedidoIdEsperado } = params;
+  const previa = conferirPagamento({ payment, pedidoIdEsperado, valorPedido: 0 });
+  if (!previa.ok && previa.motivo !== "valor_divergente") {
+    console.warn("[pagamento] ignorado", { payment: String(payment.id), motivo: previa.motivo });
+    return { ok: false, motivo: previa.motivo };
+  }
+  const pedidoId = String(payment.external_reference).trim();
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: pedido, error } = await supabaseAdmin
+    .from("pedidos")
+    .select("id, valor_total")
+    .eq("id", pedidoId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!pedido) {
+    console.warn("[pagamento] pedido inexistente", { payment: String(payment.id), pedidoId });
+    return { ok: false, motivo: "pedido_inexistente" };
+  }
+
+  const conferencia = conferirPagamento({
+    payment,
+    pedidoIdEsperado,
+    valorPedido: Number(pedido.valor_total),
+  });
+  if (!conferencia.ok) {
+    console.error("[pagamento] NÃO confere com o pedido — status não alterado", {
+      payment: String(payment.id),
+      pedidoId,
+      motivo: conferencia.motivo,
+      pago: payment.transaction_amount,
+      moeda: payment.currency_id,
+      devido: Number(pedido.valor_total),
+    });
+    return { ok: false, motivo: conferencia.motivo };
+  }
+
+  const status = mapMercadoPagoStatus(payment.status).pedidoStatus;
+  const { confirmadoAgora } = await aplicarStatusPagamento({
+    pedidoId,
+    paymentId: String(payment.id),
+    status,
+  });
+  return { ok: true, pedidoId, status, confirmadoAgora };
+}
 
 export async function aplicarStatusPagamento(params: {
   pedidoId: string;

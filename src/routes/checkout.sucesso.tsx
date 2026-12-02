@@ -69,7 +69,8 @@ function Sucesso() {
   const paymentId = payment_id || collection_id;
 
   const confirmar = React.useCallback(async () => {
-    if (!paymentId && !pedido) return;
+    // Sem o pedido não há o que conferir (o servidor exige os dois juntos).
+    if (!pedido) return;
     setCarregando(true);
     setErro(null);
     try {

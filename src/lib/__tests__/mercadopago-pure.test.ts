@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHmac } from "crypto";
 import {
   calcularItensPedido,
+  conferirPagamento,
+  paymentIdValido,
   verifyMercadoPagoSignature,
   type ProdutoLite,
 } from "../mercadopago-pure";
@@ -176,5 +178,67 @@ describe("calcularDesconto", () => {
     expect(calcularDesconto(0, 10)).toBe(0);
     expect(calcularDesconto(50, 0)).toBe(0);
     expect(calcularDesconto(50, 150)).toBe(50);
+  });
+});
+
+describe("conferirPagamento", () => {
+  const PED = "11111111-1111-4111-8111-111111111111";
+  const base = {
+    id: 1,
+    status: "approved",
+    external_reference: PED,
+    transaction_amount: 105,
+    currency_id: "BRL",
+  };
+
+  it("aceita pagamento aprovado do pedido certo, no valor certo", () => {
+    expect(conferirPagamento({ payment: base, pedidoIdEsperado: PED, valorPedido: 105 })).toEqual({
+      ok: true,
+      pedidoId: PED,
+    });
+  });
+
+  it("aceita valor maior (cartão parcelado com juros)", () => {
+    const r = conferirPagamento({ payment: { ...base, transaction_amount: 112.4 }, valorPedido: 105 });
+    expect(r.ok).toBe(true);
+  });
+
+  it("recusa valor menor que o pedido", () => {
+    const r = conferirPagamento({ payment: { ...base, transaction_amount: 1 }, valorPedido: 105 });
+    expect(r).toEqual({ ok: false, motivo: "valor_divergente" });
+  });
+
+  it("recusa outra moeda", () => {
+    const r = conferirPagamento({ payment: { ...base, currency_id: "USD" }, valorPedido: 105 });
+    expect(r).toEqual({ ok: false, motivo: "moeda_divergente" });
+  });
+
+  it("recusa pagamento sem external_reference ou com referência que não é UUID", () => {
+    expect(conferirPagamento({ payment: { ...base, external_reference: "" } }).ok).toBe(false);
+    expect(conferirPagamento({ payment: { ...base, external_reference: "abc" } }).ok).toBe(false);
+  });
+
+  it("recusa pagamento de outro pedido", () => {
+    const r = conferirPagamento({
+      payment: base,
+      pedidoIdEsperado: "22222222-2222-4222-8222-222222222222",
+      valorPedido: 105,
+    });
+    expect(r).toEqual({ ok: false, motivo: "referencia_divergente" });
+  });
+
+  it("pagamento recusado/pendente não exige valor", () => {
+    const r = conferirPagamento({ payment: { ...base, status: "rejected", transaction_amount: 0 } });
+    expect(r.ok).toBe(true);
+  });
+});
+
+describe("paymentIdValido", () => {
+  it("só aceita números", () => {
+    expect(paymentIdValido("123456789")).toBe(true);
+    expect(paymentIdValido("../users/me")).toBe(false);
+    expect(paymentIdValido("12?x=1")).toBe(false);
+    expect(paymentIdValido("")).toBe(false);
+    expect(paymentIdValido(null)).toBe(false);
   });
 });

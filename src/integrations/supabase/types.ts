@@ -357,6 +357,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      consumir_limite: {
+        Args: {
+          p_chave: string
+          p_limite: number
+          p_janela_segundos: number
+        }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "user"

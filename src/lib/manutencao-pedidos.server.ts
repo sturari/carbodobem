@@ -47,12 +47,9 @@ export async function reconciliarPedidosPendentes(opts?: {
       const { pedidoStatus } = mapMercadoPagoStatus(payment.status);
       if (pedidoStatus === pedido.status && pedido.mercadopago_payment_id) continue;
 
-      const { aplicarStatusPagamento } = await import("@/lib/pedido-status.server");
-      await aplicarStatusPagamento({
-        pedidoId: pedido.id,
-        paymentId: String(payment.id),
-        status: pedidoStatus,
-      });
+      const { aplicarPagamentoMercadoPago } = await import("@/lib/pedido-status.server");
+      const r = await aplicarPagamentoMercadoPago({ payment, pedidoIdEsperado: pedido.id });
+      if (!r.ok) continue;
 
       if (pedidoStatus !== pedido.status) {
         detalhes.push({

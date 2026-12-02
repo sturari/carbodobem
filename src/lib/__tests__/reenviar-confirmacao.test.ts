@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 type Pedido = {
   id: string;
   user_id: string | null;
+  status?: string;
   valor_total: number;
   horario_entrega: string;
   observacoes: string | null;
@@ -128,6 +129,14 @@ describe("reenviarConfirmacaoConvidado", () => {
     state.pedido = pedidoBase({ user_id: "11111111-1111-1111-1111-111111111111" });
     await expect(reenviar("felipe.sturari@gmail.com")).rejects.toThrow(/não encontrado/i);
     expect(state.filtroUserIdNull).toBe(true);
+    expect(state.sends).toHaveLength(0);
+  });
+
+  it("recusa pedido ainda não pago (pendente ou cancelado), sem enviar nada", async () => {
+    for (const status of ["pendente", "cancelado"]) {
+      state.pedido = pedidoBase({ status });
+      await expect(reenviar("felipe.sturari@gmail.com")).rejects.toThrow(/pagamento/i);
+    }
     expect(state.sends).toHaveLength(0);
   });
 

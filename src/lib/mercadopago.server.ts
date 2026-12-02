@@ -57,6 +57,8 @@ type MercadoPagoPayment = {
   status?: string;
   status_detail?: string;
   external_reference?: string;
+  transaction_amount?: number;
+  currency_id?: string;
   point_of_interaction?: {
     transaction_data?: {
       qr_code?: string;
@@ -67,14 +69,30 @@ type MercadoPagoPayment = {
   date_of_expiration?: string;
 };
 
-export type StatusPagamento = "aguardando" | "aprovado" | "pendente" | "recusado";
+import type { StatusPagamento } from "@/lib/mercadopago-pure";
+export type { StatusPagamento };
 
+/**
+ * Só aceita como origem o domínio oficial ou o endereço desta implantação
+ * na Vercel. A origem define as URLs de retorno e de notificação enviadas ao
+ * Mercado Pago: aceitar qualquer host permitiria mandar o cliente, depois de
+ * pagar, para um site de terceiros.
+ */
 function normalizarOrigin(origin?: string) {
   if (!origin) return null;
   try {
     const url = new URL(origin);
     if (url.protocol !== "https:") return null;
-    return url.origin;
+    const permitidos = new Set(
+      [
+        "carbodobem.com.br",
+        "www.carbodobem.com.br",
+        process.env.VERCEL_URL,
+        process.env.VERCEL_BRANCH_URL,
+        process.env.VERCEL_PROJECT_PRODUCTION_URL,
+      ].filter((h): h is string => !!h),
+    );
+    return permitidos.has(url.hostname) ? url.origin : null;
   } catch {
     return null;
   }
@@ -105,26 +123,9 @@ export function getMercadoPagoPublicKey() {
   return { publicKey: key, isSandbox: !prod };
 }
 
-export function mapMercadoPagoStatus(mpStatus?: string): {
-  pedidoStatus: "pendente" | "pagamento_confirmado" | "cancelado";
-  pagamentoStatus: StatusPagamento;
-} {
-  switch (mpStatus) {
-    case "approved":
-      return { pedidoStatus: "pagamento_confirmado", pagamentoStatus: "aprovado" };
-    case "rejected":
-    case "cancelled":
-    case "refunded":
-    case "charged_back":
-      return { pedidoStatus: "cancelado", pagamentoStatus: "recusado" };
-    case "pending":
-    case "in_process":
-    case "authorized":
-      return { pedidoStatus: "pendente", pagamentoStatus: "pendente" };
-    default:
-      return { pedidoStatus: "pendente", pagamentoStatus: "aguardando" };
-  }
-}
+// Mapeamento de status fica no módulo puro (também usado por pedido-status.server).
+import { mapMercadoPagoStatus, paymentIdValido } from "@/lib/mercadopago-pure";
+export { mapMercadoPagoStatus };
 
 async function buscarAreaEntrega(supa: SupabaseAdmin, cep: string) {
   const { data: areas, error } = await supa
@@ -599,14 +600,11 @@ export async function criarPagamentoCartaoMP(data: CriarPedidoInput & { cartao: 
     throw new Error(payment.message || "Não foi possível processar o cartão.");
   }
 
-  const { pedidoStatus, pagamentoStatus } = mapMercadoPagoStatus(payment.status);
+  const { pagamentoStatus } = mapMercadoPagoStatus(payment.status);
   // Aprovado na hora: confirma o pedido e envia o e-mail; pendente: espera o webhook.
-  const { aplicarStatusPagamento } = await import("@/lib/pedido-status.server");
-  await aplicarStatusPagamento({
-    pedidoId: base.pedidoId,
-    paymentId: String(payment.id),
-    status: pedidoStatus,
-  });
+  // Passa pela mesma conferência de referência e valor do webhook.
+  const { aplicarPagamentoMercadoPago } = await import("@/lib/pedido-status.server");
+  await aplicarPagamentoMercadoPago({ payment, pedidoIdEsperado: base.pedidoId });
 
   return {
     pedido_id: base.pedidoId,
@@ -618,6 +616,8 @@ export async function criarPagamentoCartaoMP(data: CriarPedidoInput & { cartao: 
 }
 
 export async function consultarPagamentoMercadoPago(paymentId: string) {
+  // O id entra na URL da API: só números (evita trocar o caminho da requisição).
+  if (!paymentIdValido(paymentId)) throw new Error("Pagamento inválido.");
   const { accessToken } = getMercadoPagoConfig();
   const payRes = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -659,47 +659,49 @@ export async function buscarPagamentoPorPedido(
   return results.find((p) => p.status === "approved") ?? results[0]!;
 }
 
+/**
+ * Confere o pagamento de um pedido na API do Mercado Pago e atualiza o pedido.
+ * O pedido é obrigatório: um `paymentId` vindo do navegador só é aceito se o
+ * `external_reference` do pagamento for esse mesmo pedido — assim ninguém usa
+ * IDs de pagamento (que são sequenciais) para descobrir pedidos de outros.
+ */
 export async function sincronizarPagamentoPedido(params: {
-  pedidoId?: string;
+  pedidoId: string;
   paymentId?: string;
 }) {
+  const { aplicarPagamentoMercadoPago, infoEntregaPedido } = await import(
+    "@/lib/pedido-status.server"
+  );
+  const semPagamento = async () => ({
+    pedido_id: params.pedidoId,
+    payment_id: null,
+    status: "aguardando" as StatusPagamento,
+    entrega: await infoEntregaPedido(params.pedidoId),
+  });
+
   // Sem payment_id (ex.: retorno do Checkout Pro só com external_reference):
-  // procura o pagamento pelo próprio pedido antes de desistir.
+  // procura o pagamento pelo próprio pedido.
   let payment: MercadoPagoPayment | null = null;
-  if (params.paymentId) {
+  if (params.paymentId && paymentIdValido(params.paymentId)) {
     payment = await consultarPagamentoMercadoPago(params.paymentId);
-  } else if (params.pedidoId) {
+  } else {
     payment = await buscarPagamentoPorPedido(params.pedidoId);
   }
+  if (!payment) return semPagamento();
 
-  if (!payment) {
-    const { infoEntregaPedido } = await import("@/lib/pedido-status.server");
-    return {
-      pedido_id: params.pedidoId ?? null,
-      payment_id: null,
-      status: "aguardando" as StatusPagamento,
-      entrega: params.pedidoId ? await infoEntregaPedido(params.pedidoId) : null,
-    };
+  const r = await aplicarPagamentoMercadoPago({ payment, pedidoIdEsperado: params.pedidoId });
+  if (!r.ok) {
+    if (r.motivo === "referencia_divergente" || r.motivo === "sem_referencia") {
+      throw new Error("Pagamento não pertence a este pedido.");
+    }
+    // Valor ou moeda não conferem: o pedido não é confirmado; a loja verifica.
+    return semPagamento();
   }
-
-  const pedidoId = payment.external_reference || params.pedidoId;
-  if (!pedidoId) {
-    return {
-      pedido_id: null,
-      payment_id: String(payment.id),
-      status: mapMercadoPagoStatus(payment.status).pagamentoStatus,
-      entrega: null,
-    };
-  }
-
-  const { pedidoStatus, pagamentoStatus } = mapMercadoPagoStatus(payment.status);
-  const { aplicarStatusPagamento, infoEntregaPedido } = await import("@/lib/pedido-status.server");
-  await aplicarStatusPagamento({ pedidoId, paymentId: String(payment.id), status: pedidoStatus });
 
   return {
-    pedido_id: pedidoId,
+    pedido_id: params.pedidoId,
     payment_id: String(payment.id),
-    status: pagamentoStatus,
-    entrega: await infoEntregaPedido(pedidoId),
+    status: mapMercadoPagoStatus(payment.status).pagamentoStatus,
+    entrega: await infoEntregaPedido(params.pedidoId),
   };
 }

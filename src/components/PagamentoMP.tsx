@@ -941,7 +941,7 @@ function FluxoRedirect({
     setCarregando(true);
     setErro(null);
     try {
-      const r = await fnIniciar({ data: { ...dados, origin: window.location.origin } });
+      const r = await fnIniciar({ data: dados });
       onPedidoCriado?.(r.pedido_id);
       setUrl(r.checkout_url);
       try {

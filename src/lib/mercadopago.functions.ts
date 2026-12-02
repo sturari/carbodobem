@@ -26,9 +26,7 @@ const pedidoBaseSchema = z.object({
   cupom: z.string().max(40).optional().nullable(),
 });
 
-const checkoutSchema = pedidoBaseSchema.extend({
-  origin: z.string().url().optional(),
-});
+const checkoutSchema = pedidoBaseSchema;
 
 export const cartaoSchema = pedidoBaseSchema.extend({
   cartao: z.object({
@@ -45,8 +43,12 @@ export const cartaoSchema = pedidoBaseSchema.extend({
 });
 
 const statusSchema = z.object({
-  pedido_id: z.string().uuid().optional(),
-  payment_id: z.string().optional(),
+  // Obrigatório: o pagamento só é aceito se pertencer a este pedido.
+  pedido_id: z.string().uuid(),
+  payment_id: z
+    .string()
+    .regex(/^\d{1,20}$/)
+    .optional(),
 });
 
 // Resolve user_id opcional pelo header Authorization. Retorna undefined em erro.
@@ -67,24 +69,45 @@ async function resolveUserId(): Promise<string | undefined> {
   }
 }
 
-/**
- * Rate limit best-effort para endpoints de pagamento. Chaveia por IP + rota.
- * Sem edge WAF: isso reduz abuso simples (scripts, retries automáticos)
- * mas não substitui um limitador em borda.
- */
-async function limitarPagamento(rota: string): Promise<void> {
+async function ipDoCliente(): Promise<string> {
   const { getRequestHeader } = await import("@tanstack/react-start/server");
-  const { enforceRateLimit, clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
-  const headers = {
-    get: (name: string) => getRequestHeader(name) ?? null,
-  };
-  const ip = clientKeyFromHeaders(headers);
-  await enforceRateLimit({
-    key: `pay:${rota}:${ip}`,
-    limit: 10,
-    windowSeconds: 60,
-    message: "Muitas tentativas de pagamento. Aguarde {s}s e tente novamente.",
-  });
+  const { clientKeyFromHeaders } = await import("@/lib/rate-limit.server");
+  return clientKeyFromHeaders({ get: (name: string) => getRequestHeader(name) ?? null });
+}
+
+/** E-mail normalizado e resumido em hash: a chave do limite não guarda o e-mail. */
+async function chaveEmail(email: string): Promise<string> {
+  const { createHash } = await import("crypto");
+  return createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 32);
+}
+
+const MSG_PAGAMENTO = "Muitas tentativas de pagamento. Aguarde {s}s e tente novamente.";
+
+/**
+ * Limites dos endpoints de pagamento (contador atômico no banco, ver
+ * rate-limit.server.ts). Valem por IP e também por e-mail, para que trocar
+ * de rede não libere novas tentativas para o mesmo comprador.
+ */
+async function limitar(regras: Array<{ key: string; limit: number; windowSeconds: number }>) {
+  const { enforceRateLimit } = await import("@/lib/rate-limit.server");
+  for (const r of regras) await enforceRateLimit({ ...r, message: MSG_PAGAMENTO });
+}
+
+/** Criação de pedido (Pix, cartão ou Checkout Pro): 8 por 10 min por IP e por e-mail. */
+async function limitarCriacaoPedido(email: string, cartao = false) {
+  const ip = await ipDoCliente();
+  const em = await chaveEmail(email);
+  await limitar([
+    { key: `pedido:ip:${ip}`, limit: 8, windowSeconds: 600 },
+    { key: `pedido:email:${em}`, limit: 8, windowSeconds: 600 },
+    // Cartão: mais apertado, contra teste de cartões roubados.
+    ...(cartao
+      ? [
+          { key: `cartao:ip:${ip}`, limit: 5, windowSeconds: 600 },
+          { key: `cartao:email:${em}`, limit: 5, windowSeconds: 600 },
+        ]
+      : []),
+  ]);
 }
 
 /** Retorna a public key do Mercado Pago para uso no SDK JS do cliente. */
@@ -97,7 +120,7 @@ export const obterMercadoPagoPublicKey = createServerFn({ method: "GET" }).handl
 export const iniciarCheckoutMercadoPago = createServerFn({ method: "POST" })
   .inputValidator((raw) => checkoutSchema.parse(raw))
   .handler(async ({ data }) => {
-    await limitarPagamento("checkout");
+    await limitarCriacaoPedido(data.cliente.email);
     const { getRequestHeader } = await import("@tanstack/react-start/server");
     const { criarCheckoutMercadoPago } = await import("@/lib/mercadopago.server");
     const forwardedProto = getRequestHeader("x-forwarded-proto") || "https";
@@ -107,7 +130,7 @@ export const iniciarCheckoutMercadoPago = createServerFn({ method: "POST" })
     return criarCheckoutMercadoPago({
       ...data,
       user_id: userId,
-      origin: data.origin ?? requestOrigin,
+      origin: requestOrigin,
     });
   });
 
@@ -115,7 +138,7 @@ export const iniciarCheckoutMercadoPago = createServerFn({ method: "POST" })
 export const criarPagamentoPix = createServerFn({ method: "POST" })
   .inputValidator((raw) => pedidoBaseSchema.parse(raw))
   .handler(async ({ data }) => {
-    await limitarPagamento("pix");
+    await limitarCriacaoPedido(data.cliente.email);
     const { criarPagamentoPixMP } = await import("@/lib/mercadopago.server");
     const userId = await resolveUserId();
     return criarPagamentoPixMP({ ...data, user_id: userId });
@@ -135,7 +158,11 @@ const regerarPixSchema = z.object({
 export const regerarPagamentoPix = createServerFn({ method: "POST" })
   .inputValidator((raw) => regerarPixSchema.parse(raw))
   .handler(async ({ data }) => {
-    await limitarPagamento("pix-regen");
+    const ip = await ipDoCliente();
+    await limitar([
+      { key: `pix-regen:ip:${ip}`, limit: 10, windowSeconds: 600 },
+      { key: `pix-regen:pedido:${data.pedido_id}`, limit: 5, windowSeconds: 600 },
+    ]);
     const { regerarPagamentoPixMP } = await import("@/lib/mercadopago.server");
     return regerarPagamentoPixMP({
       pedidoId: data.pedido_id,
@@ -147,7 +174,7 @@ export const regerarPagamentoPix = createServerFn({ method: "POST" })
 export const criarPagamentoCartao = createServerFn({ method: "POST" })
   .inputValidator((raw) => cartaoSchema.parse(raw))
   .handler(async ({ data }) => {
-    await limitarPagamento("cartao");
+    await limitarCriacaoPedido(data.cliente.email, true);
     const { criarPagamentoCartaoMP } = await import("@/lib/mercadopago.server");
     const userId = await resolveUserId();
     return criarPagamentoCartaoMP({ ...data, user_id: userId });
@@ -157,6 +184,8 @@ export const criarPagamentoCartao = createServerFn({ method: "POST" })
 export const confirmarPagamentoMercadoPago = createServerFn({ method: "POST" })
   .inputValidator((raw) => statusSchema.parse(raw))
   .handler(async ({ data }) => {
+    // Consulta a API do MP a cada chamada: limite folgado para o polling do Pix.
+    await limitar([{ key: `status:ip:${await ipDoCliente()}`, limit: 40, windowSeconds: 60 }]);
     const { sincronizarPagamentoPedido } = await import("@/lib/mercadopago.server");
     return sincronizarPagamentoPedido({
       pedidoId: data.pedido_id,
@@ -183,7 +212,7 @@ export const validarCupom = createServerFn({ method: "POST" })
       .parse(raw),
   )
   .handler(async ({ data }) => {
-    await limitarPagamento("cupom");
+    await limitar([{ key: `cupom:ip:${await ipDoCliente()}`, limit: 10, windowSeconds: 60 }]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { avaliarCupom } = await import("@/lib/cupons.server");
 

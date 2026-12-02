@@ -4,6 +4,29 @@
  */
 import { createHmac, timingSafeEqual } from "crypto";
 
+export type StatusPagamento = "aguardando" | "aprovado" | "pendente" | "recusado";
+
+export function mapMercadoPagoStatus(mpStatus?: string): {
+  pedidoStatus: "pendente" | "pagamento_confirmado" | "cancelado";
+  pagamentoStatus: StatusPagamento;
+} {
+  switch (mpStatus) {
+    case "approved":
+      return { pedidoStatus: "pagamento_confirmado", pagamentoStatus: "aprovado" };
+    case "rejected":
+    case "cancelled":
+    case "refunded":
+    case "charged_back":
+      return { pedidoStatus: "cancelado", pagamentoStatus: "recusado" };
+    case "pending":
+    case "in_process":
+    case "authorized":
+      return { pedidoStatus: "pendente", pagamentoStatus: "pendente" };
+    default:
+      return { pedidoStatus: "pendente", pagamentoStatus: "aguardando" };
+  }
+}
+
 export type ProdutoLite = {
   id: string;
   nome: string;
@@ -111,3 +134,55 @@ export function verifyMercadoPagoSignature(params: {
 
 // Cálculo do desconto fica em desconto.ts (também usado no navegador).
 export { calcularDesconto } from "@/lib/desconto";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type PagamentoParaConferir = {
+  id: number | string;
+  status?: string;
+  external_reference?: string | null;
+  transaction_amount?: number | null;
+  currency_id?: string | null;
+};
+
+export type ConferenciaPagamento =
+  | { ok: true; pedidoId: string }
+  | { ok: false; motivo: "sem_referencia" | "referencia_divergente" | "valor_divergente" | "moeda_divergente" };
+
+/**
+ * Confere se um pagamento (lido da API do Mercado Pago, nunca do navegador)
+ * pertence ao pedido e cobre o valor dele:
+ * - `external_reference` precisa existir, ser um UUID e, quando quem chama
+ *   sabe qual pedido espera, ser exatamente esse pedido;
+ * - para aprovar, a moeda precisa ser BRL e o valor pago ≥ total do pedido
+ *   (o cartão parcelado com juros cobra a mais; nunca a menos).
+ * `valorPedido` só é exigido quando o pagamento está aprovado.
+ */
+export function conferirPagamento(params: {
+  payment: PagamentoParaConferir;
+  pedidoIdEsperado?: string | null;
+  valorPedido?: number | null;
+}): ConferenciaPagamento {
+  const { payment, pedidoIdEsperado, valorPedido } = params;
+  const ref = (payment.external_reference ?? "").trim();
+  if (!ref || !UUID_RE.test(ref)) return { ok: false, motivo: "sem_referencia" };
+  if (pedidoIdEsperado && ref.toLowerCase() !== pedidoIdEsperado.toLowerCase()) {
+    return { ok: false, motivo: "referencia_divergente" };
+  }
+  if (payment.status === "approved") {
+    if (payment.currency_id && payment.currency_id !== "BRL") {
+      return { ok: false, motivo: "moeda_divergente" };
+    }
+    const pago = Number(payment.transaction_amount);
+    const devido = Number(valorPedido);
+    if (!Number.isFinite(pago) || !Number.isFinite(devido) || pago + 0.01 < devido) {
+      return { ok: false, motivo: "valor_divergente" };
+    }
+  }
+  return { ok: true, pedidoId: ref };
+}
+
+/** IDs de pagamento do Mercado Pago são numéricos; qualquer outra coisa é recusada. */
+export function paymentIdValido(id: string | null | undefined): id is string {
+  return !!id && /^\d{1,20}$/.test(id);
+}
