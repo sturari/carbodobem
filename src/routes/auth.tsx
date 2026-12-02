@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { mensagemErro } from "@/lib/erros";
+import { formatCPF, formatTelefone, isCPFValido, onlyDigits } from "@/lib/format";
+import { normalizarPerfil } from "@/lib/perfil";
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
@@ -13,7 +15,10 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — Carbo do Bem" },
-      { name: "description", content: "Entre ou crie sua conta na Carbo do Bem para acompanhar seus pedidos." },
+      {
+        name: "description",
+        content: "Entre ou crie sua conta na Carbo do Bem para acompanhar seus pedidos.",
+      },
     ],
   }),
   component: AuthPage,
@@ -34,6 +39,10 @@ function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Dados pedidos no cadastro para preencher sozinho a finalização dos pedidos.
+  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [cpf, setCpf] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -58,10 +67,25 @@ function AuthPage() {
       if (error) return setError(mensagemErro(error));
       navigate({ to: destino });
     } else {
+      if (nome.trim().split(/\s+/).length < 2) {
+        setLoading(false);
+        return setError("Informe seu nome completo.");
+      }
+      if (onlyDigits(telefone).length < 10) {
+        setLoading(false);
+        return setError("Informe um telefone com DDD.");
+      }
+      if (!isCPFValido(cpf)) {
+        setLoading(false);
+        return setError("Informe um CPF válido.");
+      }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${window.location.origin}${destino}` },
+        options: {
+          emailRedirectTo: `${window.location.origin}${destino}`,
+          data: normalizarPerfil({ nome, telefone, cpf }),
+        },
       });
       setLoading(false);
       if (error) return setError(mensagemErro(error));
@@ -92,8 +116,60 @@ function AuthPage() {
               : "Crie sua conta em 30 segundos para pedir e acompanhar entregas."}
           </p>
         </div>
+        {mode === "signup" && (
+          <>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="nome">
+                Nome completo
+              </label>
+              <input
+                id="nome"
+                required
+                autoComplete="name"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="telefone">
+                Telefone (WhatsApp)
+              </label>
+              <input
+                id="telefone"
+                required
+                inputMode="tel"
+                autoComplete="tel-national"
+                placeholder="(61) 99999-9999"
+                value={telefone}
+                onChange={(e) => setTelefone(formatTelefone(e.target.value))}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="cpf">
+                CPF
+              </label>
+              <input
+                id="cpf"
+                required
+                inputMode="numeric"
+                placeholder="000.000.000-00"
+                value={cpf}
+                onChange={(e) => setCpf(formatCPF(e.target.value))}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                Usamos nome, telefone e CPF para preencher seus pedidos automaticamente (o CPF é
+                exigido pelo Mercado Pago).
+              </p>
+            </div>
+          </>
+        )}
         <div className="space-y-2">
-          <label className="text-sm font-medium" htmlFor="email">E-mail</label>
+          <label className="text-sm font-medium" htmlFor="email">
+            E-mail
+          </label>
           <input
             id="email"
             type="email"
@@ -104,7 +180,9 @@ function AuthPage() {
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium" htmlFor="password">Senha</label>
+          <label className="text-sm font-medium" htmlFor="password">
+            Senha
+          </label>
           <input
             id="password"
             type="password"
@@ -137,8 +215,14 @@ function AuthPage() {
         </button>
         <p className="pt-2 text-center text-[11px] text-muted-foreground">
           Ao continuar, você concorda com nossos{" "}
-          <Link to="/termos" className="underline">Termos</Link> e{" "}
-          <Link to="/privacidade" className="underline">Política de Privacidade</Link>.
+          <Link to="/termos" className="underline">
+            Termos
+          </Link>{" "}
+          e{" "}
+          <Link to="/privacidade" className="underline">
+            Política de Privacidade
+          </Link>
+          .
         </p>
       </form>
     </div>

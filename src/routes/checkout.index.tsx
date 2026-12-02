@@ -14,6 +14,13 @@ import { SeletorHorario } from "@/components/checkout/SeletorHorario";
 import { useCheckoutForm } from "@/hooks/use-checkout-form";
 import { calcularDesconto } from "@/lib/desconto";
 import {
+  cpfParaCampo,
+  lerPerfil,
+  normalizarPerfil,
+  perfilMudou,
+  type PerfilCliente,
+} from "@/lib/perfil";
+import {
   freteCobrado,
   ganhaFreteGratis,
   ganhaSacolaTermica,
@@ -61,6 +68,9 @@ function CheckoutPage() {
 
   const [hydrated, setHydrated] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  // Perfil guardado na conta (para saber se precisa atualizar) e aviso na tela.
+  const perfilContaRef = React.useRef<PerfilCliente | null>(null);
+  const [preenchidoDaConta, setPreenchidoDaConta] = useState(false);
   const [isDev, setIsDev] = useState(false);
   const [etapa, setEtapa] = useState<EtapaCheckout>(1);
   // Edição dos itens no resumo ("Alterar pedido") e trava após gerar o pagamento.
@@ -118,9 +128,20 @@ function CheckoutPage() {
       const session = data.session;
       if (!session) return;
       const email = session.user.email ?? "";
+      const perfil = lerPerfil(session.user);
       setSignedIn(true);
-      setCliente((p) => ({ ...p, email: p.email || email }));
+      perfilContaRef.current = perfil;
+      // Preenche com os dados da conta sem apagar o que a pessoa já digitou.
+      setCliente((p) => ({
+        ...p,
+        email: p.email || email,
+        nome: p.nome || perfil.nome,
+        telefone: p.telefone || perfil.telefone,
+        cpf: p.cpf || perfil.cpf,
+      }));
       setEmailConfirm((prev) => prev || email);
+      if (perfil.cpf) setCpfInput((prev) => prev || cpfParaCampo(perfil.cpf));
+      if (perfil.nome && perfil.telefone && perfil.cpf) setPreenchidoDaConta(true);
     });
   }, [setCliente, setEmailConfirm]);
 
@@ -205,7 +226,18 @@ function CheckoutPage() {
   async function handleContinuar() {
     if (etapa === 1) {
       // Exige "confirme o e-mail" quando o campo NÃO está pré-travado por sessão.
-      if (validarEtapa1({ exigirConfirmacaoEmail: !signedIn })) proximo();
+      if (validarEtapa1({ exigirConfirmacaoEmail: !signedIn })) {
+        // Logado: guarda nome/telefone/CPF na conta para os próximos pedidos
+        // (preenche contas antigas e atualiza se a pessoa mudou algo).
+        const atual = perfilContaRef.current;
+        const novo = { nome: cliente.nome, telefone: cliente.telefone, cpf: cpfInput };
+        if (signedIn && atual && perfilMudou(atual, novo)) {
+          const dados = normalizarPerfil(novo);
+          perfilContaRef.current = dados;
+          void supabase.auth.updateUser({ data: dados }).catch(() => {});
+        }
+        proximo();
+      }
     } else if (etapa === 2) {
       if (retirada) {
         setErro(null);
@@ -257,6 +289,11 @@ function CheckoutPage() {
             {etapa === 1 && (
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Seus dados</h2>
+                {signedIn && preenchidoDaConta && (
+                  <p className="rounded-xl bg-secondary px-3 py-2 text-sm text-primary">
+                    ✔ Preenchemos com os dados da sua conta. Confira e clique em Continuar.
+                  </p>
+                )}
                 {!signedIn && (
                   <p className="text-xs text-muted-foreground">
                     Não precisa criar conta para comprar. Se preferir acompanhar seus pedidos
