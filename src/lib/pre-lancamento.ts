@@ -16,6 +16,8 @@ export const PRATO_DESTAQUE = {
   nome: "Gnocchi artesanal",
   /** Preço exibido enquanto os produtos não carregam do banco. */
   precoExibido: 45,
+  /** Peso de cada prato (gramas). */
+  gramatura: 340,
   /** Foto do nhoque sem molho (antes de escolher). Arquivos em public/pratos/. */
   imagem: "/pratos/gnocchi.webp",
 };

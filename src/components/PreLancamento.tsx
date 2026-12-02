@@ -408,6 +408,9 @@ export function PratoDestaque({
         <div className="space-y-4 p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-xl font-bold">{PRATO_DESTAQUE.nome}</h2>
+            <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
+              {PRATO_DESTAQUE.gramatura} g
+            </span>
           </div>
           <div
             key={etapa.tipo === "quantidade" ? `q-${etapa.produtoId}` : etapa.tipo}
@@ -474,6 +477,14 @@ export function CardAmostra({ molho }: { molho: Molho }) {
                       <p>{b.texto}</p>
                     </div>
                   ))}
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                      Gramatura
+                    </p>
+                    <p className="font-semibold text-foreground">
+                      {PRATO_DESTAQUE.gramatura} g por prato
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <p>Descrição do prato em breve.</p>
