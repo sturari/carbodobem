@@ -31,6 +31,10 @@ const CAMPOS: Record<string, string> = {
   horario_entrega: "horário de entrega",
   itens: "itens do pedido",
   quantidade: "quantidade",
+  cartao: "dados do cartão",
+  token: "dados do cartão",
+  payment_method_id: "bandeira do cartão",
+  installments: "parcelas",
 };
 
 const GENERICA = "Confira os dados informados e tente novamente.";

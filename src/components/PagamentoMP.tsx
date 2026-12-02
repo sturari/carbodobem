@@ -65,7 +65,7 @@ type MpPaymentMethod = {
   payment_type_id: string;
   thumbnail?: string;
   secure_thumbnail?: string;
-  issuer?: { id: string };
+  issuer?: { id: string | number };
 };
 type MpInstance = {
   createCardToken: (data: Record<string, string>) => Promise<{ id: string }>;
@@ -727,7 +727,7 @@ function FluxoCartao({
             token,
             payment_method_id: pm.id,
             installments: parcelas,
-            issuer_id: pm.issuer?.id ?? null,
+            issuer_id: pm.issuer?.id != null ? String(pm.issuer.id) : null,
           },
         },
       });

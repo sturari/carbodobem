@@ -279,27 +279,6 @@ function payerFromCliente(cliente: ClienteInput, cpf: string) {
   };
 }
 
-/**
- * Dispara o e-mail de confirmação a partir do resultado de `criarPedidoBase`
- * e do input original. Chamado UMA vez por fluxo de pagamento após sucesso.
- */
-function notificarClientePedido(base: PedidoBase, input: CriarPedidoInput) {
-  enviarEmailConfirmacao({
-    pedidoId: base.pedidoId,
-    cliente: input.cliente,
-    itens: base.itensCalc,
-    subtotal: base.subtotal,
-    taxaEntrega: base.taxaEntrega,
-    desconto: base.desconto,
-    cupom: base.cupomCodigo,
-    valorTotal: base.valorTotal,
-    horarioEntrega: input.horario_entrega,
-    endereco: base.endereco,
-    observacoes: base.observacoes,
-    userId: input.user_id,
-  });
-}
-
 /* ============================================================
  * Fluxo 1: Checkout Pro (redirect) — mantido para retrocompat.
  * ============================================================ */
@@ -391,8 +370,6 @@ export async function criarCheckoutMercadoPago(data: CriarCheckoutInput) {
     .update({ mercadopago_preference_id: preference.id })
     .eq("id", base.pedidoId);
 
-  notificarClientePedido(base, data);
-
   return {
     pedido_id: base.pedidoId,
     preference_id: preference.id,
@@ -453,8 +430,6 @@ export async function criarPagamentoPixMP(data: CriarPedidoInput) {
     .from("pedidos")
     .update({ mercadopago_payment_id: String(payment.id) })
     .eq("id", base.pedidoId);
-
-  notificarClientePedido(base, data);
 
   return {
     pedido_id: base.pedidoId,
@@ -625,16 +600,13 @@ export async function criarPagamentoCartaoMP(data: CriarPedidoInput & { cartao: 
   }
 
   const { pedidoStatus, pagamentoStatus } = mapMercadoPagoStatus(payment.status);
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin
-    .from("pedidos")
-    .update({
-      status: pedidoStatus,
-      mercadopago_payment_id: String(payment.id),
-    })
-    .eq("id", base.pedidoId);
-
-  notificarClientePedido(base, data);
+  // Aprovado na hora: confirma o pedido e envia o e-mail; pendente: espera o webhook.
+  const { aplicarStatusPagamento } = await import("@/lib/pedido-status.server");
+  await aplicarStatusPagamento({
+    pedidoId: base.pedidoId,
+    paymentId: String(payment.id),
+    status: pedidoStatus,
+  });
 
   return {
     pedido_id: base.pedidoId,
@@ -643,47 +615,6 @@ export async function criarPagamentoCartaoMP(data: CriarPedidoInput & { cartao: 
     status_detail: payment.status_detail ?? null,
     valor_total: base.valorTotal,
   };
-}
-
-function enviarEmailConfirmacao(params: {
-  pedidoId: string;
-  cliente: ClienteInput;
-  itens: Array<{ nome: string; quantidade: number; preco_unitario: number }>;
-  subtotal: number;
-  taxaEntrega: number;
-  desconto?: number;
-  cupom?: string | null;
-  valorTotal: number;
-  horarioEntrega: string;
-  endereco: EnderecoInput;
-  observacoes?: string | null;
-  userId?: string | null;
-}) {
-  void (async () => {
-    try {
-      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-      const trackingUrl = params.userId ? null : `${getPublicAppUrl()}/pedido/${params.pedidoId}`;
-      await sendTemplateEmail("pedido-confirmado", params.cliente.email, {
-        idempotencyKey: `pedido-confirmado-${params.pedidoId}`,
-        templateData: {
-          nome_cliente: params.cliente.nome,
-          pedido_id: params.pedidoId,
-          itens: params.itens,
-          subtotal: params.subtotal,
-          taxa_entrega: params.taxaEntrega,
-          desconto: params.desconto ?? 0,
-          cupom: params.cupom ?? null,
-          valor_total: params.valorTotal,
-          horario_entrega: params.horarioEntrega,
-          endereco: params.endereco,
-          observacoes: params.observacoes,
-          tracking_url: trackingUrl,
-        },
-      });
-    } catch (error) {
-      console.error("[pedido] falha ao enviar email de confirmação", error);
-    }
-  })();
 }
 
 export async function consultarPagamentoMercadoPago(paymentId: string) {
@@ -742,10 +673,12 @@ export async function sincronizarPagamentoPedido(params: {
   }
 
   if (!payment) {
+    const { infoEntregaPedido } = await import("@/lib/pedido-status.server");
     return {
       pedido_id: params.pedidoId ?? null,
       payment_id: null,
       status: "aguardando" as StatusPagamento,
+      entrega: params.pedidoId ? await infoEntregaPedido(params.pedidoId) : null,
     };
   }
 
@@ -755,23 +688,18 @@ export async function sincronizarPagamentoPedido(params: {
       pedido_id: null,
       payment_id: String(payment.id),
       status: mapMercadoPagoStatus(payment.status).pagamentoStatus,
+      entrega: null,
     };
   }
 
   const { pedidoStatus, pagamentoStatus } = mapMercadoPagoStatus(payment.status);
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin
-    .from("pedidos")
-    .update({
-      status: pedidoStatus,
-      mercadopago_payment_id: String(payment.id),
-    })
-    .eq("id", pedidoId);
-  if (error) throw new Error(error.message);
+  const { aplicarStatusPagamento, infoEntregaPedido } = await import("@/lib/pedido-status.server");
+  await aplicarStatusPagamento({ pedidoId, paymentId: String(payment.id), status: pedidoStatus });
 
   return {
     pedido_id: pedidoId,
     payment_id: String(payment.id),
     status: pagamentoStatus,
+    entrega: await infoEntregaPedido(pedidoId),
   };
 }

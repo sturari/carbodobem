@@ -47,14 +47,12 @@ export async function reconciliarPedidosPendentes(opts?: {
       const { pedidoStatus } = mapMercadoPagoStatus(payment.status);
       if (pedidoStatus === pedido.status && pedido.mercadopago_payment_id) continue;
 
-      const { error: upErr } = await supabaseAdmin
-        .from("pedidos")
-        .update({
-          status: pedidoStatus,
-          mercadopago_payment_id: String(payment.id),
-        })
-        .eq("id", pedido.id);
-      if (upErr) throw new Error(upErr.message);
+      const { aplicarStatusPagamento } = await import("@/lib/pedido-status.server");
+      await aplicarStatusPagamento({
+        pedidoId: pedido.id,
+        paymentId: String(payment.id),
+        status: pedidoStatus,
+      });
 
       if (pedidoStatus !== pedido.status) {
         detalhes.push({

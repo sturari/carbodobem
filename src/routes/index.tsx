@@ -214,29 +214,29 @@ function Home() {
               </Revelar>
 
               <Revelar atraso={150} className="h-full">
-                <div className="h-full rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-[0_24px_48px_-24px_rgba(11,74,61,0.45)] md:px-10 md:py-9">
+                <div className="h-full rounded-3xl bg-[var(--salvia)] px-6 py-7 text-primary shadow-[0_24px_48px_-24px_rgba(11,74,61,0.35)] md:px-10 md:py-9">
                   <section aria-labelledby="dif-congelado">
                     <h3 id="dif-congelado" className="font-display text-2xl font-bold md:text-3xl">
                       Sem gosto de congelado
                     </h3>
-                    <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
+                    <p className="mt-2 text-base leading-relaxed text-foreground md:text-lg">
                       Tecnologia que evita a formação de{" "}
-                      <strong className="font-bold text-white">cristais de gelo</strong>.
+                      <strong className="font-bold text-primary">cristais de gelo</strong>.
                     </p>
                   </section>
-                  <hr className="my-6 border-0 border-t border-[var(--salvia)]/70 md:my-7" />
+                  <hr className="my-6 border-0 border-t border-primary/30 md:my-7" />
                   <section aria-labelledby="dif-artesanal">
                     <h3 id="dif-artesanal" className="font-display text-2xl font-bold md:text-3xl">
                       Comida de verdade
                     </h3>
-                    <p className="mt-2 text-base leading-relaxed text-primary-foreground/90 md:text-lg">
-                      <strong className="font-bold text-white">Preparo artesanal</strong>. Tudo{" "}
-                      <strong className="font-bold text-white">
+                    <p className="mt-2 text-base leading-relaxed text-foreground md:text-lg">
+                      <strong className="font-bold text-primary">Preparo artesanal</strong>. Tudo{" "}
+                      <strong className="font-bold text-primary">
                         sem trigo e sem óleo vegetal*
                       </strong>
                       .
                     </p>
-                    <p className="mt-3 text-sm text-primary-foreground/75 md:text-base">
+                    <p className="mt-3 text-sm text-foreground/80 md:text-base">
                       *Apenas azeite de oliva extravirgem ou óleo de coco, conforme a receita.
                     </p>
                   </section>
