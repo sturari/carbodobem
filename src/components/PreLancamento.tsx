@@ -5,13 +5,7 @@ import { useCart } from "@/lib/cart-store";
 import { SELOS } from "@/lib/selos";
 import { IconeMarca } from "@/components/IconeMarca";
 import { formatBRL } from "@/lib/format";
-import {
-  MOLHOS,
-  PRATO_DESTAQUE,
-  VIDEO_PRIMEIRA_VEZ,
-  faixaGramatura,
-  type Molho,
-} from "@/lib/pre-lancamento";
+import { MOLHOS, PRATO_DESTAQUE, VIDEO_PRIMEIRA_VEZ, type Molho } from "@/lib/pre-lancamento";
 
 type ProdutoDb = {
   id: string;
@@ -150,9 +144,7 @@ export function PratoDestaque({
     (etapa.tipo === "molho" || etapa.tipo === "outro" ? previa : null) ??
     (etapa.tipo === "quantidade" ? etapa.produtoId : etapa.tipo === "outro" ? ultimoMolho : null) ??
     "base";
-  // Peso do molho em destaque; antes de escolher, a faixa ("330–340 g").
   const molhoAtivo = MOLHOS.find((m) => m.produtoId === fotoAtiva);
-  const gramaturaExibida = molhoAtivo ? `${molhoAtivo.gramatura} g` : faixaGramatura();
   // Fotos já carregadas (até carregar, ou se o arquivo faltar, fica o espaço reservado).
   const [carregadas, setCarregadas] = useState<Set<string>>(new Set());
   const marcarCarregada = (chave: string) =>
@@ -175,6 +167,14 @@ export function PratoDestaque({
     opcoes.find((o) => o.produto)?.produto?.preco ?? PRATO_DESTAQUE.precoExibido,
   );
   const podeEncomendar = !carregando && opcoes.some(disponivel);
+  // Preço ao lado do nome: o do molho em destaque; antes de escolher, o menor
+  // ("a partir de" se os molhos tiverem preços diferentes).
+  const precos = opcoes.filter((o) => o.produto).map((o) => Number(o.produto!.preco));
+  const precoAtivo = opcoes.find((o) => o.produtoId === molhoAtivo?.produtoId)?.produto;
+  const precoMin = precos.length ? Math.min(...precos) : preco;
+  const precoExibido = precoAtivo
+    ? formatBRL(Number(precoAtivo.preco))
+    : `${precos.some((p) => p !== precoMin) ? "a partir de " : ""}${formatBRL(precoMin)}`;
   const escolhidos = opcoes.filter((o) => escolhas[o.produtoId]);
   const restantes = opcoes.filter((o) => !escolhas[o.produtoId] && disponivel(o));
   const totalEscolhido = escolhidos.reduce(
@@ -420,7 +420,7 @@ export function PratoDestaque({
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-xl font-bold">{PRATO_DESTAQUE.nome}</h2>
             <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
-              {gramaturaExibida}
+              {precoExibido}
             </span>
           </div>
           <div
@@ -499,9 +499,7 @@ export function CardAmostra({ molho }: { molho: Molho }) {
                     <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
                       Gramatura
                     </p>
-                    <p className="font-semibold text-foreground">
-                      {molho.gramatura} g por prato
-                    </p>
+                    <p className="font-semibold text-foreground">{molho.gramatura} g por prato</p>
                   </div>
                 </div>
               ) : (
