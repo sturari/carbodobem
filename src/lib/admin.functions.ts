@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { filtroAEntregar } from "@/lib/pedidos-admin";
 
 const statusEnum = z.enum([
   "pendente",
@@ -10,7 +11,6 @@ const statusEnum = z.enum([
   "entregue",
   "cancelado",
 ]);
-
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
   const { data, error } = await ctx.supabase
@@ -23,17 +23,19 @@ async function assertAdmin(ctx: { supabase: any; userId: string }) {
   if (!data) throw new Error("Forbidden");
 }
 
-
 export const listarPedidosAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((raw: unknown) =>
+    z.object({ aba: z.enum(["a_entregar", "entregues"]) }).parse(raw ?? { aba: "a_entregar" }),
+  )
+  .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const { data, error } = await context.supabase
+    let q = context.supabase
       .from("pedidos")
       .select(
         `
         id, status, valor_total, desconto, cupom_codigo, horario_entrega, observacoes,
-        mercadopago_preference_id, mercadopago_payment_id, created_at,
+        mercadopago_preference_id, mercadopago_payment_id, created_at, updated_at,
         clientes:cliente_id ( nome, email, telefone ),
         enderecos:endereco_id ( cep, rua, numero, complemento, bairro, cidade, uf ),
         itens_pedido ( quantidade, preco_unitario, produtos:produto_id ( nome ) )
@@ -41,12 +43,15 @@ export const listarPedidosAdmin = createServerFn({ method: "GET" })
       )
       // Só exibe pedidos com pagamento processado pelo webhook do MP.
       // 'pendente' = aguardando pagamento; fica oculto do painel.
-      .in("status", ["pagamento_confirmado", "em_preparo", "saiu_para_entrega", "entregue", "cancelado"])
-      .not("mercadopago_payment_id", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(200);
+      .not("mercadopago_payment_id", "is", null);
+    // Cancelados com mais de 48 h somem da tela, mas continuam no banco.
+    q =
+      data.aba === "entregues"
+        ? q.eq("status", "entregue").order("updated_at", { ascending: false })
+        : q.or(filtroAEntregar()).order("created_at", { ascending: false });
+    const { data: pedidos, error } = await q.limit(200);
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return pedidos ?? [];
   });
 
 export const atualizarStatusPedido = createServerFn({ method: "POST" })
@@ -77,12 +82,8 @@ export const atualizarStatusPedido = createServerFn({ method: "POST" })
         const email = (pedido as any)?.clientes?.email;
         if (email) {
           const templateName =
-            data.status === "saiu_para_entrega"
-              ? "pedido-saiu-para-entrega"
-              : "pedido-entregue";
-          const { sendTemplateEmail } = await import(
-            "@/lib/email-templates/send-email"
-          );
+            data.status === "saiu_para_entrega" ? "pedido-saiu-para-entrega" : "pedido-entregue";
+          const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
           await sendTemplateEmail(templateName, email, {
             idempotencyKey: `${templateName}-${data.pedido_id}`,
             templateData: {
@@ -102,7 +103,6 @@ export const atualizarStatusPedido = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-
 export const verificarAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -114,7 +114,6 @@ export const verificarAdmin = createServerFn({ method: "GET" })
       .maybeSingle();
     return { isAdmin: !!data, userId: context.userId };
   });
-
 
 // ============ PRODUTOS ============
 
@@ -166,10 +165,7 @@ export const criarProduto = createServerFn({ method: "POST" })
 export const atualizarProduto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) =>
-    z
-      .object({ id: z.string().uuid() })
-      .merge(produtoSchema.partial())
-      .parse(raw),
+    z.object({ id: z.string().uuid() }).merge(produtoSchema.partial()).parse(raw),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
@@ -187,14 +183,11 @@ export const atualizarProduto = createServerFn({ method: "POST" })
     return row;
   });
 
-
 // ============ REEMBOLSO ============
 
 export const reembolsarPedido = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((raw) =>
-    z.object({ pedido_id: z.string().uuid() }).parse(raw),
-  )
+  .inputValidator((raw) => z.object({ pedido_id: z.string().uuid() }).parse(raw))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
 
@@ -232,9 +225,7 @@ export const reembolsarPedido = createServerFn({ method: "POST" })
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       console.error("[MP refund] falha", res.status, text);
-      throw new Error(
-        `Falha ao reembolsar no Mercado Pago (${res.status}). ${text.slice(0, 200)}`,
-      );
+      throw new Error(`Falha ao reembolsar no Mercado Pago (${res.status}). ${text.slice(0, 200)}`);
     }
 
     const refund = (await res.json().catch(() => ({}))) as {
@@ -256,9 +247,7 @@ export const reembolsarPedido = createServerFn({ method: "POST" })
 
 export const sincronizarPedidoMP = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((raw) =>
-    z.object({ pedido_id: z.string().uuid() }).parse(raw),
-  )
+  .inputValidator((raw) => z.object({ pedido_id: z.string().uuid() }).parse(raw))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { data: pedido, error } = await context.supabase
@@ -270,16 +259,12 @@ export const sincronizarPedidoMP = createServerFn({ method: "POST" })
     if (!pedido?.mercadopago_payment_id) {
       throw new Error("Pedido sem pagamento vinculado ao Mercado Pago.");
     }
-    const { sincronizarPagamentoPedido } = await import(
-      "@/lib/mercadopago.server"
-    );
+    const { sincronizarPagamentoPedido } = await import("@/lib/mercadopago.server");
     return sincronizarPagamentoPedido({
       pedidoId: pedido.id,
       paymentId: pedido.mercadopago_payment_id,
     });
   });
-
-
 
 // ============ FRETE (faixas de CEP) ============
 
@@ -333,7 +318,8 @@ export const criarAreaAdmin = createServerFn({ method: "POST" })
       descricao: data.descricao || data.regiao,
     });
     if (error) {
-      if (error.code === "23505") throw new Error("Já existe uma faixa com esse CEP inicial e final.");
+      if (error.code === "23505")
+        throw new Error("Já existe uma faixa com esse CEP inicial e final.");
       throw new Error(error.message);
     }
     return { ok: true };
