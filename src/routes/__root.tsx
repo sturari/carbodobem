@@ -92,10 +92,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "Carbo do Bem" },
       { property: "og:locale", content: "pt_BR" },
       // Prévia do link (WhatsApp, Instagram, Facebook): logo sobre o fundo Creme Carbo.
-      { property: "og:image", content: "https://carbodobem.com.br/og-carbo-do-bem.jpg" },
+      { property: "og:image", content: "https://www.carbodobem.com.br/og-carbo-do-bem.jpg" },
+      { property: "og:image:secure_url", content: "https://www.carbodobem.com.br/og-carbo-do-bem.jpg" },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "Carbo do Bem — comida de verdade, ultracongelada" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://carbodobem.com.br/og-carbo-do-bem.jpg" },
+      { name: "twitter:image", content: "https://www.carbodobem.com.br/og-carbo-do-bem.jpg" },
       { name: "twitter:title", content: "Carbo do Bem — Comida de verdade ultracongelada" },
       {
         name: "twitter:description",
