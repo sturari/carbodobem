@@ -1,3 +1,4 @@
+import { HORAS_CANCELADO_VISIVEL, horasAteSumir, type AbaPedidos } from "@/lib/pedidos-admin";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,8 +46,14 @@ const STATUS_LABEL: Record<StatusPedido, string> = {
   cancelado: "Cancelado",
 };
 
-type Tab = "pedidos" | "cardapio" | "frete";
-const TAB_LABEL: Record<Tab, string> = { pedidos: "Pedidos", cardapio: "Cardápio", frete: "Frete" };
+type Tab = "pedidos" | "entregues" | "cardapio" | "frete";
+
+const TAB_LABEL: Record<Tab, string> = {
+  pedidos: "Pedidos a entregar",
+  entregues: "Entregues",
+  cardapio: "Cardápio",
+  frete: "Frete",
+};
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -104,7 +111,7 @@ function AdminPage() {
         </div>
 
         <div className="mb-6 flex gap-2 border-b border-border">
-          {(["pedidos", "cardapio", "frete"] as Tab[]).map((t) => (
+          {(["pedidos", "entregues", "cardapio", "frete"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -119,13 +126,19 @@ function AdminPage() {
           ))}
         </div>
 
-        {tab === "pedidos" ? <PedidosTab /> : tab === "cardapio" ? <CardapioTab /> : <FreteTab />}
+        {tab === "pedidos" || tab === "entregues" ? (
+          <PedidosTab key={tab} aba={tab === "entregues" ? "entregues" : "a_entregar"} />
+        ) : tab === "cardapio" ? (
+          <CardapioTab />
+        ) : (
+          <FreteTab />
+        )}
       </div>
     </div>
   );
 }
 
-function PedidosTab() {
+function PedidosTab({ aba }: { aba: AbaPedidos }) {
   const listFn = useServerFn(listarPedidosAdmin);
   const updateFn = useServerFn(atualizarStatusPedido);
   const refundFn = useServerFn(reembolsarPedido);
@@ -133,8 +146,8 @@ function PedidosTab() {
   const qc = useQueryClient();
 
   const pedidosQ = useQuery({
-    queryKey: ["admin-pedidos"],
-    queryFn: () => listFn(),
+    queryKey: ["admin-pedidos", aba],
+    queryFn: () => listFn({ data: { aba } }),
   });
 
   const mut = useMutation({
@@ -166,6 +179,12 @@ function PedidosTab() {
 
   return (
     <div className="space-y-4">
+      {aba === "a_entregar" && (
+        <p className="text-xs text-muted-foreground">
+          Pedidos cancelados saem desta lista {HORAS_CANCELADO_VISIVEL} h depois do cancelamento
+          (continuam salvos no banco). Pedidos marcados como entregues vão para a aba Entregues.
+        </p>
+      )}
       {(pedidosQ.data ?? []).map((p: any) => (
         <article key={p.id} className="rounded-lg border border-border bg-card p-4 shadow-sm">
           <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
@@ -177,6 +196,16 @@ function PedidosTab() {
                 {p.clientes?.nome} — {p.clientes?.telefone}
               </p>
               <p className="text-sm text-muted-foreground">{p.clientes?.email}</p>
+              {p.status === "cancelado" && (
+                <p className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                  Cancelado · sai da lista em {Math.max(1, horasAteSumir(p.updated_at))} h
+                </p>
+              )}
+              {p.status === "entregue" && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Última atualização: {new Date(p.updated_at).toLocaleString("pt-BR")}
+                </p>
+              )}
             </div>
             <div className="text-right">
               <p className="text-lg font-semibold">{formatBRL(Number(p.valor_total))}</p>
@@ -286,7 +315,9 @@ function PedidosTab() {
         </article>
       ))}
       {pedidosQ.data && pedidosQ.data.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhum pedido ainda.</p>
+        <p className="text-sm text-muted-foreground">
+          {aba === "entregues" ? "Nenhum pedido entregue ainda." : "Nenhum pedido a entregar."}
+        </p>
       )}
     </div>
   );
