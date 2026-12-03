@@ -89,7 +89,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Refeições artesanais saudáveis e ultracongeladas com entrega agendada em Brasília. Peça em poucos cliques e receba no conforto da sua casa.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Carbo do Bem" },
+      { property: "og:locale", content: "pt_BR" },
+      // Prévia do link (WhatsApp, Instagram, Facebook): logo sobre o fundo Creme Carbo.
+      { property: "og:image", content: "https://carbodobem.com.br/og-carbo-do-bem.jpg" },
+      { property: "og:image:alt", content: "Carbo do Bem — comida de verdade, ultracongelada" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://carbodobem.com.br/og-carbo-do-bem.jpg" },
       { name: "twitter:title", content: "Carbo do Bem — Comida de verdade ultracongelada" },
       {
         name: "twitter:description",

@@ -25,7 +25,7 @@ import {
 
 const SITE = "https://carbodobem.com.br";
 const absoluta = (url: string | null) =>
-  !url ? `${SITE}/principal-verde.jpg` : url.startsWith("http") ? url : `${SITE}${url}`;
+  !url ? `${SITE}/og-carbo-do-bem.jpg` : url.startsWith("http") ? url : `${SITE}${url}`;
 
 /**
  * Página de cada prato: /prato/<slug>. Carregada no servidor, para que o link
@@ -54,6 +54,7 @@ export const Route = createFileRoute("/prato/$slug")({
         { property: "og:type", content: "product" },
         { property: "og:url", content: `${SITE}/prato/${prato.slug}` },
         { property: "og:image", content: imagem },
+        { property: "og:image:alt", content: prato.nome },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: titulo },
         { name: "twitter:description", content: descricao },
