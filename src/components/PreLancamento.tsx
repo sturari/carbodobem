@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ImageIcon, Minus, PlayCircle, Plus, VolumeX } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
+import { SELOS } from "@/lib/selos";
+import { IconeMarca } from "@/components/IconeMarca";
 import { formatBRL } from "@/lib/format";
 import {
   MOLHOS,
@@ -488,6 +490,13 @@ export function CardAmostra({ molho }: { molho: Molho }) {
                   ))}
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                      Ingredientes
+                    </p>
+                    <p>{molho.ingredientes}</p>
+                    <SelosPrato molho={molho} />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
                       Gramatura
                     </p>
                     <p className="font-semibold text-foreground">
@@ -503,5 +512,31 @@ export function CardAmostra({ molho }: { molho: Molho }) {
         </div>
       </div>
     </article>
+  );
+}
+
+/** Selos da receita (ícone + texto), em duas colunas, logo abaixo dos ingredientes. */
+function SelosPrato({ molho }: { molho: Molho }) {
+  if (molho.selos.length === 0) return null;
+  return (
+    <>
+      <ul className="mt-3 grid grid-cols-2 gap-x-2 gap-y-4">
+        {molho.selos.map((id) => {
+          const asterisco = id === "sem-oleos-vegetais" && molho.notaOleos ? "*" : "";
+          return (
+            <li key={id} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+              <IconeMarca nome={`selo-${id}`} className="h-10 w-10 shrink-0 text-primary" />
+              <span className="text-[11px] leading-snug text-foreground [overflow-wrap:anywhere] sm:text-xs">
+                {SELOS[id].texto}
+                {asterisco}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {molho.notaOleos && molho.selos.includes("sem-oleos-vegetais") && (
+        <p className="mt-2 text-[11px] text-muted-foreground">{molho.notaOleos}</p>
+      )}
+    </>
   );
 }
