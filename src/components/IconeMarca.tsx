@@ -5,7 +5,9 @@ import type { CSSProperties } from "react";
  * pintados com a cor do texto atual: `text-primary` fica verde-carbo e
  * `text-primary-foreground` fica branco, sem precisar de uma imagem por cor.
  */
-export type NomeIcone = "sacola-termica" | "busca-cep";
+import type { SeloId } from "@/lib/selos";
+
+export type NomeIcone = "sacola-termica" | "busca-cep" | `selo-${SeloId}`;
 
 export function IconeMarca({
   nome,

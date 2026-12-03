@@ -10,6 +10,8 @@
  * pedido, o e-mail e o painel admin mostram qual molho foi escolhido, e o
  * preço cobrado continua vindo do banco.
  */
+import { selosExceto, TODOS_OS_SELOS, type SeloId } from "@/lib/selos";
+
 export const PRE_LANCAMENTO = true;
 
 export const PRATO_DESTAQUE = {
@@ -41,6 +43,15 @@ export type Molho = {
   sobre: SobreBloco[];
   /** Peso do prato com este molho (gramas). */
   gramatura: number;
+  /** Lista de ingredientes (aparece em "Ingredientes", dentro de "Sobre o prato"). */
+  ingredientes: string;
+  /** Selos que valem para esta receita (ver src/lib/selos.ts). */
+  selos: SeloId[];
+  /**
+   * Nota do asterisco em "Sem adição de óleos vegetais*". Sem nota, o selo
+   * aparece sem asterisco.
+   */
+  notaOleos?: string;
 };
 
 export const MOLHOS: Molho[] = [
@@ -49,6 +60,10 @@ export const MOLHOS: Molho[] = [
     nome: "Ragu italiano de carne moída",
     imagem: "/pratos/gnocchi-ragu.webp",
     gramatura: 330,
+    ingredientes:
+      "Carne moída, tomate italiano, cebola, cenoura, beterraba, alho, banha de porco, azeite de oliva extravirgem, manjericão e sal.",
+    selos: TODOS_OS_SELOS,
+    notaOleos: "*Apenas azeite de oliva extravirgem.",
     sobre: [
       PRINCIPAL,
       {
@@ -64,6 +79,9 @@ export const MOLHOS: Molho[] = [
     nome: "Funghi e shitake ao vinho branco",
     imagem: "/pratos/gnocchi-funghi.webp",
     gramatura: 340,
+    ingredientes: "Funghi, shitake, creme bechamel caseiro, vinho branco, manteiga e sal.",
+    // Tem lactose (bechamel e manteiga): sem o selo "Sem lactose".
+    selos: selosExceto("sem-lactose"),
     sobre: [
       PRINCIPAL,
       {
