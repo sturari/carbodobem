@@ -282,9 +282,12 @@ export function CompraPrato({
     (etapa.tipo === "quantidade" ? etapa.produtoId : etapa.tipo === "outro" ? ultima : null);
   const fotoAtiva = fotos.some((f) => f.chave === escolhaAtiva) ? escolhaAtiva! : "base";
   const opcaoAtiva = opcoes.find((o) => o.produtoId === escolhaAtiva);
-  const gramaturaExibida = opcaoAtiva?.gramatura
-    ? `${opcaoAtiva.gramatura} g`
-    : faixaGramaturaPrato(prato);
+  // Preço ao lado do nome: o da opção em destaque; antes de escolher, o menor
+  // ("a partir de" se as opções tiverem preços diferentes).
+  const faixa = faixaPreco(prato);
+  const precoExibido = opcaoAtiva
+    ? formatBRL(opcaoAtiva.preco)
+    : `${faixa.varia ? "a partir de " : ""}${formatBRL(faixa.min)}`;
 
   // Fotos já carregadas (até carregar, ou se faltar, fica o espaço reservado).
   const [carregadas, setCarregadas] = useState<Set<string>>(new Set());
@@ -549,11 +552,9 @@ export function CompraPrato({
         <div className="space-y-4 p-5">
           <div className="flex items-baseline justify-between gap-3">
             <Titulo className="font-display text-xl font-bold">{prato.nome}</Titulo>
-            {gramaturaExibida && (
-              <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
-                {gramaturaExibida}
-              </span>
-            )}
+            <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-primary">
+              {precoExibido}
+            </span>
           </div>
           <div
             key={etapa.tipo === "quantidade" ? `q-${etapa.produtoId}` : etapa.tipo}
