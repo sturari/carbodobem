@@ -11,6 +11,7 @@
  * preço cobrado continua vindo do banco.
  */
 import { selosExceto, TODOS_OS_SELOS, type SeloId } from "@/lib/selos";
+import type { PratoView } from "@/lib/cardapio";
 
 export const PRE_LANCAMENTO = true;
 
@@ -106,3 +107,47 @@ export const VIDEO_PRIMEIRA_VEZ = {
   src: "/videos/tutorial-primeira-vez.mp4",
   poster: "/videos/tutorial-primeira-vez.jpg",
 };
+
+type ProdutoDoBanco = {
+  id: string;
+  nome: string;
+  preco: number | string;
+  estoque: number;
+  imagem_url: string | null;
+};
+
+/**
+ * O Gnocchi do pré-lançamento no mesmo formato do cardápio (PratoView), para
+ * usar os mesmos componentes. Textos e fotos vêm daqui; preço e estoque, do
+ * banco (sem o produto no banco, a opção aparece indisponível).
+ */
+export function pratoPreLancamento(produtos: ProdutoDoBanco[]): PratoView {
+  return {
+    id: "pre-lancamento",
+    slug: "gnocchi-artesanal",
+    nome: PRATO_DESTAQUE.nome,
+    categoria: "Massas",
+    resumo: null,
+    imagem_url: PRATO_DESTAQUE.imagem,
+    sobre: [PRINCIPAL],
+    rotuloVariacao: "molho",
+    destaque: true,
+    opcoes: MOLHOS.map((m) => {
+      const p = produtos.find((x) => x.id === m.produtoId);
+      return {
+        produtoId: m.produtoId,
+        variacao: m.nome,
+        nomeProduto: p?.nome ?? `${PRATO_DESTAQUE.nome} — ${m.nome}`,
+        preco: Number(p?.preco ?? PRATO_DESTAQUE.precoExibido),
+        estoque: p?.estoque ?? 0,
+        imagem_url: m.imagem,
+        gramatura: m.gramatura,
+        ingredientes: m.ingredientes,
+        selos: m.selos,
+        notaOleos: m.notaOleos ?? null,
+        // O bloco "Principal" é do prato; aqui fica só o do molho.
+        sobre: m.sobre.filter((b) => b !== PRINCIPAL),
+      };
+    }),
+  };
+}

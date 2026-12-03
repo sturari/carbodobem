@@ -5,13 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   atualizarAreaAdmin,
-  atualizarProduto,
   atualizarStatusPedido,
   criarAreaAdmin,
-  criarProduto,
   listarAreasAdmin,
   listarPedidosAdmin,
-  listarProdutosAdmin,
   reembolsarPedido,
   sincronizarPedidoMP,
   verificarAdmin,
@@ -19,6 +16,7 @@ import {
 import { formatBRL, formatCEP } from "@/lib/format";
 import { mensagemErro } from "@/lib/erros";
 import { ehRetirada } from "@/lib/retirada";
+import { CardapioTab } from "@/components/admin/CardapioAdmin";
 import { ganhaFreteGratis, ganhaSacolaTermica, totalDePratos } from "@/lib/beneficios";
 
 export const Route = createFileRoute("/admin")({
@@ -47,7 +45,8 @@ const STATUS_LABEL: Record<StatusPedido, string> = {
   cancelado: "Cancelado",
 };
 
-type Tab = "pedidos" | "produtos" | "frete";
+type Tab = "pedidos" | "cardapio" | "frete";
+const TAB_LABEL: Record<Tab, string> = { pedidos: "Pedidos", cardapio: "Cardápio", frete: "Frete" };
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -105,22 +104,22 @@ function AdminPage() {
         </div>
 
         <div className="mb-6 flex gap-2 border-b border-border">
-          {(["pedidos", "produtos", "frete"] as Tab[]).map((t) => (
+          {(["pedidos", "cardapio", "frete"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
+              className={`px-4 py-2 text-sm font-medium transition-colors ${
                 tab === t
                   ? "border-b-2 border-primary text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t}
+              {TAB_LABEL[t]}
             </button>
           ))}
         </div>
 
-        {tab === "pedidos" ? <PedidosTab /> : tab === "produtos" ? <ProdutosTab /> : <FreteTab />}
+        {tab === "pedidos" ? <PedidosTab /> : tab === "cardapio" ? <CardapioTab /> : <FreteTab />}
       </div>
     </div>
   );
@@ -289,342 +288,6 @@ function PedidosTab() {
       {pedidosQ.data && pedidosQ.data.length === 0 && (
         <p className="text-sm text-muted-foreground">Nenhum pedido ainda.</p>
       )}
-    </div>
-  );
-}
-
-type ProdutoForm = {
-  id?: string;
-  nome: string;
-  categoria: string;
-  descricao: string;
-  preco: string;
-  estoque: string;
-  gramatura_g: string;
-  imagem_url: string;
-  ativo: boolean;
-};
-
-const emptyForm: ProdutoForm = {
-  nome: "",
-  categoria: "",
-  descricao: "",
-  preco: "",
-  estoque: "0",
-  gramatura_g: "",
-  imagem_url: "",
-  ativo: true,
-};
-
-function ProdutosTab() {
-  const listFn = useServerFn(listarProdutosAdmin);
-  const createFn = useServerFn(criarProduto);
-  const updateFn = useServerFn(atualizarProduto);
-  const qc = useQueryClient();
-
-  const [form, setForm] = useState<ProdutoForm>(emptyForm);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-
-  const produtosQ = useQuery({
-    queryKey: ["admin-produtos"],
-    queryFn: () => listFn(),
-  });
-
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["admin-produtos"] });
-    qc.invalidateQueries({ queryKey: ["produtos"] });
-  };
-
-  const createMut = useMutation({
-    mutationFn: (payload: any) => createFn({ data: payload }),
-    onSuccess: () => {
-      invalidate();
-      setForm(emptyForm);
-      setEditing(null);
-      setErr(null);
-    },
-    onError: (e: Error) => setErr(mensagemErro(e)),
-  });
-
-  const updateMut = useMutation({
-    mutationFn: (payload: any) => updateFn({ data: payload }),
-    onSuccess: () => {
-      invalidate();
-      setForm(emptyForm);
-      setEditing(null);
-      setErr(null);
-    },
-    onError: (e: Error) => setErr(mensagemErro(e)),
-  });
-
-  const toggleAtivoMut = useMutation({
-    mutationFn: (p: { id: string; ativo: boolean }) => updateFn({ data: p }),
-    onSuccess: invalidate,
-  });
-
-  const startEdit = (p: any) => {
-    setEditing(p.id);
-    setForm({
-      id: p.id,
-      nome: p.nome,
-      categoria: p.categoria,
-      descricao: p.descricao ?? "",
-      preco: String(p.preco),
-      estoque: String(p.estoque),
-      gramatura_g: p.gramatura_g != null ? String(p.gramatura_g) : "",
-      imagem_url: p.imagem_url ?? "",
-      ativo: p.ativo,
-    });
-    setErr(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const cancelEdit = () => {
-    setEditing(null);
-    setForm(emptyForm);
-    setErr(null);
-  };
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr(null);
-    const preco = Number(form.preco);
-    const estoque = Number(form.estoque);
-    const gramatura = form.gramatura_g ? Number(form.gramatura_g) : null;
-    if (!form.nome.trim() || !form.categoria.trim()) {
-      setErr("Nome e categoria são obrigatórios.");
-      return;
-    }
-    if (Number.isNaN(preco) || preco < 0) {
-      setErr("Preço inválido.");
-      return;
-    }
-    if (Number.isNaN(estoque) || estoque < 0) {
-      setErr("Estoque inválido.");
-      return;
-    }
-    const payload: any = {
-      nome: form.nome.trim(),
-      categoria: form.categoria.trim(),
-      descricao: form.descricao.trim() || null,
-      preco,
-      estoque,
-      gramatura_g: gramatura,
-      imagem_url: form.imagem_url.trim() || null,
-      ativo: form.ativo,
-    };
-    if (editing) {
-      updateMut.mutate({ id: editing, ...payload });
-    } else {
-      createMut.mutate(payload);
-    }
-  };
-
-  if (produtosQ.isLoading) return <p className="text-sm text-muted-foreground">Carregando...</p>;
-  if (produtosQ.error)
-    return <p className="text-sm text-destructive">{(produtosQ.error as Error).message}</p>;
-
-  const submitting = createMut.isPending || updateMut.isPending;
-
-  return (
-    <div className="space-y-6">
-      <form onSubmit={submit} className="rounded-lg border border-border bg-card p-4 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold">
-          {editing ? "Editar produto" : "Novo produto"}
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Nome *">
-            <input
-              value={form.nome}
-              onChange={(e) => setForm({ ...form, nome: e.target.value })}
-              className={inputCls}
-              required
-            />
-          </Field>
-          <Field label="Categoria *">
-            <input
-              value={form.categoria}
-              onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-              className={inputCls}
-              required
-            />
-          </Field>
-          <Field label="Preço (R$) *">
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.preco}
-              onChange={(e) => setForm({ ...form, preco: e.target.value })}
-              className={inputCls}
-              required
-            />
-          </Field>
-          <Field label="Estoque *">
-            <input
-              type="number"
-              step="1"
-              min="0"
-              value={form.estoque}
-              onChange={(e) => setForm({ ...form, estoque: e.target.value })}
-              className={inputCls}
-              required
-            />
-          </Field>
-          <Field label="Gramatura (g)">
-            <input
-              type="number"
-              step="1"
-              min="0"
-              value={form.gramatura_g}
-              onChange={(e) => setForm({ ...form, gramatura_g: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Imagem do produto" className="sm:col-span-2">
-            <div className="space-y-2">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  if (file.size > 5 * 1024 * 1024) {
-                    alert("Imagem muito grande. Limite: 5 MB.");
-                    return;
-                  }
-                  setUploading(true);
-                  try {
-                    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-                    const path = `${crypto.randomUUID()}.${ext}`;
-                    const { error: upErr } = await supabase.storage
-                      .from("produtos")
-                      .upload(path, file, {
-                        cacheControl: "31536000",
-                        upsert: false,
-                        contentType: file.type || undefined,
-                      });
-                    if (upErr) throw upErr;
-                    const publicPath = `/api/public/produtos-imagem?path=${encodeURIComponent(path)}`;
-                    setForm((f) => ({ ...f, imagem_url: publicPath }));
-                  } catch (err) {
-                    alert(
-                      "Falha ao enviar imagem: " +
-                        (err instanceof Error ? err.message : String(err)),
-                    );
-                  } finally {
-                    setUploading(false);
-                  }
-                }}
-                disabled={uploading}
-                className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground disabled:opacity-50"
-              />
-              {uploading && <p className="text-xs text-muted-foreground">Enviando...</p>}
-              <input
-                type="text"
-                value={form.imagem_url}
-                onChange={(e) => setForm({ ...form, imagem_url: e.target.value })}
-                placeholder="ou cole uma URL https://..."
-                className={inputCls}
-              />
-              {form.imagem_url && (
-                <img
-                  src={form.imagem_url}
-                  alt="Prévia"
-                  className="h-24 w-24 rounded object-cover"
-                />
-              )}
-            </div>
-          </Field>
-          <Field label="Descrição" className="sm:col-span-2">
-            <textarea
-              value={form.descricao}
-              onChange={(e) => setForm({ ...form, descricao: e.target.value })}
-              rows={3}
-              className={inputCls}
-            />
-          </Field>
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={form.ativo}
-              onChange={(e) => setForm({ ...form, ativo: e.target.checked })}
-            />
-            Ativo (visível na loja)
-          </label>
-        </div>
-
-        {err && <p className="mt-3 text-sm text-destructive">{err}</p>}
-
-        <div className="mt-4 flex gap-2">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {submitting ? "Salvando..." : editing ? "Salvar alterações" : "Criar produto"}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              onClick={cancelEdit}
-              className="rounded-md border border-input px-4 py-2 text-sm"
-            >
-              Cancelar
-            </button>
-          )}
-        </div>
-      </form>
-
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold">Produtos ({produtosQ.data?.length ?? 0})</h2>
-        <div className="space-y-2">
-          {(produtosQ.data ?? []).map((p: any) => (
-            <div
-              key={p.id}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-sm ${
-                !p.ativo ? "opacity-60" : ""
-              }`}
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                {p.imagem_url ? (
-                  <img src={p.imagem_url} alt={p.nome} className="h-12 w-12 rounded object-cover" />
-                ) : (
-                  <div className="h-12 w-12 rounded bg-muted" />
-                )}
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{p.nome}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {p.categoria} • {formatBRL(Number(p.preco))} • estoque {p.estoque}
-                    {p.gramatura_g ? ` • ${p.gramatura_g}g` : ""}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => startEdit(p)}
-                  className="rounded-md border border-input px-3 py-1 text-xs"
-                >
-                  Editar
-                </button>
-                <button
-                  onClick={() => toggleAtivoMut.mutate({ id: p.id, ativo: !p.ativo })}
-                  disabled={toggleAtivoMut.isPending}
-                  className="rounded-md border border-input px-3 py-1 text-xs"
-                >
-                  {p.ativo ? "Desativar" : "Ativar"}
-                </button>
-              </div>
-            </div>
-          ))}
-          {produtosQ.data && produtosQ.data.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nenhum produto cadastrado.</p>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

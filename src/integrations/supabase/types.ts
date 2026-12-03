@@ -259,6 +259,54 @@ export type Database = {
           },
         ]
       }
+      pratos: {
+        Row: {
+          ativo: boolean
+          categoria: string
+          created_at: string
+          destaque: boolean
+          id: string
+          imagem_url: string | null
+          nome: string
+          ordem: number
+          resumo: string | null
+          rotulo_variacao: string | null
+          slug: string
+          sobre: Json
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          categoria?: string
+          created_at?: string
+          destaque?: boolean
+          id?: string
+          imagem_url?: string | null
+          nome: string
+          ordem?: number
+          resumo?: string | null
+          rotulo_variacao?: string | null
+          slug: string
+          sobre?: Json
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string
+          created_at?: string
+          destaque?: boolean
+          id?: string
+          imagem_url?: string | null
+          nome?: string
+          ordem?: number
+          resumo?: string | null
+          rotulo_variacao?: string | null
+          slug?: string
+          sobre?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       produtos: {
         Row: {
           ativo: boolean
@@ -269,9 +317,16 @@ export type Database = {
           gramatura_g: number | null
           id: string
           imagem_url: string | null
+          ingredientes: string | null
           nome: string
+          nota_oleos: string | null
+          ordem: number
+          prato_id: string | null
           preco: number
+          selos: string[]
+          sobre: Json
           updated_at: string
+          variacao: string | null
         }
         Insert: {
           ativo?: boolean
@@ -282,9 +337,16 @@ export type Database = {
           gramatura_g?: number | null
           id?: string
           imagem_url?: string | null
+          ingredientes?: string | null
           nome: string
+          nota_oleos?: string | null
+          ordem?: number
+          prato_id?: string | null
           preco: number
+          selos?: string[]
+          sobre?: Json
           updated_at?: string
+          variacao?: string | null
         }
         Update: {
           ativo?: boolean
@@ -295,11 +357,26 @@ export type Database = {
           gramatura_g?: number | null
           id?: string
           imagem_url?: string | null
+          ingredientes?: string | null
           nome?: string
+          nota_oleos?: string | null
+          ordem?: number
+          prato_id?: string | null
           preco?: number
+          selos?: string[]
+          sobre?: Json
           updated_at?: string
+          variacao?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "produtos_prato_id_fkey"
+            columns: ["prato_id"]
+            isOneToOne: false
+            referencedRelation: "pratos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rate_limits: {
         Row: {

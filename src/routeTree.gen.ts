@@ -19,6 +19,7 @@ import { Route as TermosRouteImport } from './routes/termos'
 import { Route as CheckoutIndexRouteImport } from './routes/checkout.index'
 import { Route as CheckoutSucessoRouteImport } from './routes/checkout.sucesso'
 import { Route as PedidoPedidoIdRouteImport } from './routes/pedido.$pedidoId'
+import { Route as PratoSlugRouteImport } from './routes/prato.$slug'
 import { Route as ApiPublicProdutosImagemRouteImport } from './routes/api/public/produtos-imagem'
 import { Route as ApiPublicCronPedidosRouteImport } from './routes/api/public/cron/pedidos'
 import { Route as ApiPublicWebhooksMercadopagoRouteImport } from './routes/api/public/webhooks/mercadopago'
@@ -73,6 +74,11 @@ const PedidoPedidoIdRoute = PedidoPedidoIdRouteImport.update({
   path: '/pedido/$pedidoId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PratoSlugRoute = PratoSlugRouteImport.update({
+  id: '/prato/$slug',
+  path: '/prato/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicProdutosImagemRoute = ApiPublicProdutosImagemRouteImport.update({
   id: '/api/public/produtos-imagem',
   path: '/api/public/produtos-imagem',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/termos': typeof TermosRoute
   '/checkout/sucesso': typeof CheckoutSucessoRoute
   '/pedido/$pedidoId': typeof PedidoPedidoIdRoute
+  '/prato/$slug': typeof PratoSlugRoute
   '/checkout/': typeof CheckoutIndexRoute
   '/api/public/produtos-imagem': typeof ApiPublicProdutosImagemRoute
   '/api/public/cron/pedidos': typeof ApiPublicCronPedidosRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/termos': typeof TermosRoute
   '/checkout/sucesso': typeof CheckoutSucessoRoute
   '/pedido/$pedidoId': typeof PedidoPedidoIdRoute
+  '/prato/$slug': typeof PratoSlugRoute
   '/checkout': typeof CheckoutIndexRoute
   '/api/public/produtos-imagem': typeof ApiPublicProdutosImagemRoute
   '/api/public/cron/pedidos': typeof ApiPublicCronPedidosRoute
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/termos': typeof TermosRoute
   '/checkout/sucesso': typeof CheckoutSucessoRoute
   '/pedido/$pedidoId': typeof PedidoPedidoIdRoute
+  '/prato/$slug': typeof PratoSlugRoute
   '/checkout/': typeof CheckoutIndexRoute
   '/api/public/produtos-imagem': typeof ApiPublicProdutosImagemRoute
   '/api/public/cron/pedidos': typeof ApiPublicCronPedidosRoute
@@ -147,6 +156,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/checkout/sucesso'
     | '/pedido/$pedidoId'
+    | '/prato/$slug'
     | '/checkout/'
     | '/api/public/produtos-imagem'
     | '/api/public/cron/pedidos'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/checkout/sucesso'
     | '/pedido/$pedidoId'
+    | '/prato/$slug'
     | '/checkout'
     | '/api/public/produtos-imagem'
     | '/api/public/cron/pedidos'
@@ -176,6 +187,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/checkout/sucesso'
     | '/pedido/$pedidoId'
+    | '/prato/$slug'
     | '/checkout/'
     | '/api/public/produtos-imagem'
     | '/api/public/cron/pedidos'
@@ -191,6 +203,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
   PedidoPedidoIdRoute: typeof PedidoPedidoIdRoute
+  PratoSlugRoute: typeof PratoSlugRoute
   ApiPublicProdutosImagemRoute: typeof ApiPublicProdutosImagemRoute
   ApiPublicCronPedidosRoute: typeof ApiPublicCronPedidosRoute
   ApiPublicWebhooksMercadopagoRoute: typeof ApiPublicWebhooksMercadopagoRoute
@@ -268,6 +281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PedidoPedidoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prato/$slug': {
+      id: '/prato/$slug'
+      path: '/prato/$slug'
+      fullPath: '/prato/$slug'
+      preLoaderRoute: typeof PratoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/produtos-imagem': {
       id: '/api/public/produtos-imagem'
       path: '/api/public/produtos-imagem'
@@ -315,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
   PedidoPedidoIdRoute: PedidoPedidoIdRoute,
+  PratoSlugRoute: PratoSlugRoute,
   ApiPublicProdutosImagemRoute: ApiPublicProdutosImagemRoute,
   ApiPublicCronPedidosRoute: ApiPublicCronPedidosRoute,
   ApiPublicWebhooksMercadopagoRoute: ApiPublicWebhooksMercadopagoRoute,
