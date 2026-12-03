@@ -23,7 +23,7 @@ import {
   type PratoView,
 } from "@/lib/cardapio";
 
-const SITE = "https://carbodobem.com.br";
+const SITE = "https://www.carbodobem.com.br";
 const absoluta = (url: string | null) =>
   !url ? `${SITE}/og-carbo-do-bem.jpg` : url.startsWith("http") ? url : `${SITE}${url}`;
 
