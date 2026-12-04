@@ -17,12 +17,13 @@ describe("selos", () => {
     expect(selosExceto("sem-lactose")).toEqual(TODOS_OS_SELOS.filter((s) => s !== "sem-lactose"));
   });
 
-  it("ragu tem os 8; funghi (com lactose) não tem 'Sem lactose'", () => {
+  it("ragu tem os 8; funghi não tem 'Sem lactose' nem 'Sem conservantes'", () => {
     const ragu = MOLHOS.find((m) => m.nome.startsWith("Ragu"))!;
     const funghi = MOLHOS.find((m) => m.nome.startsWith("Funghi"))!;
     expect(ragu.selos).toEqual(TODOS_OS_SELOS);
     expect(funghi.selos).not.toContain("sem-lactose");
-    expect(funghi.selos).toHaveLength(7);
-    expect(funghi.ingredientes).toMatch(/manteiga/);
+    expect(funghi.selos).not.toContain("sem-conservantes");
+    expect(funghi.selos).toHaveLength(6);
+    expect(funghi.ingredientes).toMatch(/molho bechamel caseiro/);
   });
 });
