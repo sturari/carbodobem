@@ -80,9 +80,9 @@ export const MOLHOS: Molho[] = [
     nome: "Funghi e shitake ao vinho branco",
     imagem: "/pratos/gnocchi-funghi.webp",
     gramatura: 340,
-    ingredientes: "Funghi, shitake, creme bechamel caseiro, vinho branco, manteiga e sal.",
-    // Tem lactose (bechamel e manteiga): sem o selo "Sem lactose".
-    selos: selosExceto("sem-lactose"),
+    ingredientes: "Funghi, shitake, molho bechamel caseiro, vinho branco, manteiga e sal.",
+    // Tem lactose (bechamel e manteiga): sem o selo "Sem lactose"; também sem "Sem conservantes".
+    selos: selosExceto("sem-lactose", "sem-conservantes"),
     sobre: [
       PRINCIPAL,
       {

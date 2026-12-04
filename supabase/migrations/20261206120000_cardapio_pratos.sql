@@ -100,8 +100,8 @@ UPDATE public.produtos SET
   variacao = 'Funghi e shitake ao vinho branco',
   imagem_url = COALESCE(imagem_url, '/pratos/gnocchi-funghi.webp'),
   gramatura_g = COALESCE(gramatura_g, 340),
-  ingredientes = COALESCE(ingredientes, 'Funghi, shitake, creme bechamel caseiro, vinho branco, manteiga e sal.'),
-  selos = CASE WHEN selos = '{}' THEN ARRAY['comida-de-verdade','sem-trigo','sem-oleos-vegetais','sem-conservantes','sem-acucar','sem-caldos-prontos','sem-cristais-de-gelo'] ELSE selos END,
+  ingredientes = COALESCE(ingredientes, 'Funghi, shitake, molho bechamel caseiro, vinho branco, manteiga e sal.'),
+  selos = CASE WHEN selos = '{}' THEN ARRAY['comida-de-verdade','sem-trigo','sem-oleos-vegetais','sem-acucar','sem-caldos-prontos','sem-cristais-de-gelo'] ELSE selos END,
   sobre = CASE WHEN sobre = '[]'::jsonb THEN '[{"rotulo":"Molho","destaque":"Funghi e shiitake ao vinho branco","texto":"O sabor intenso dos cogumelos dá profundidade ao molho de textura aveludada e ao aroma suave de vinho branco."}]'::jsonb ELSE sobre END,
   ordem = 2
 WHERE id = '9cba67e7-ff11-4845-993a-ec9ddb45649d' AND prato_id IS NULL;
