@@ -205,6 +205,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
           valor_total: number
+          whatsapp_optin: boolean
         }
         Insert: {
           cliente_id: string
@@ -223,6 +224,7 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           valor_total: number
+          whatsapp_optin?: boolean
         }
         Update: {
           cliente_id?: string
@@ -241,6 +243,7 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           valor_total?: number
+          whatsapp_optin?: boolean
         }
         Relationships: [
           {
@@ -342,6 +345,50 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      whatsapp_envios: {
+        Row: {
+          created_at: string
+          erro: string | null
+          evento: string
+          id: string
+          pedido_id: string
+          status: string
+          telefone: string
+          updated_at: string
+          wamid: string | null
+        }
+        Insert: {
+          created_at?: string
+          erro?: string | null
+          evento: string
+          id?: string
+          pedido_id: string
+          status?: string
+          telefone: string
+          updated_at?: string
+          wamid?: string | null
+        }
+        Update: {
+          created_at?: string
+          erro?: string | null
+          evento?: string
+          id?: string
+          pedido_id?: string
+          status?: string
+          telefone?: string
+          updated_at?: string
+          wamid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_envios_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

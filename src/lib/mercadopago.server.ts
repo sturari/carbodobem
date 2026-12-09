@@ -42,6 +42,8 @@ type CriarPedidoInput = {
   retirada?: boolean;
   /** Código do cupom digitado pelo cliente (validado de novo aqui). */
   cupom?: string | null;
+  /** Cliente aceitou receber a confirmação do pedido pelo WhatsApp. */
+  whatsapp_optin?: boolean;
 };
 
 type CriarCheckoutInput = CriarPedidoInput & { origin?: string };
@@ -231,6 +233,7 @@ export async function criarPedidoBase(input: CriarPedidoInput) {
       cupom_codigo: cupom?.codigo ?? null,
       desconto,
       cpf_hash: hashCpf(input.cliente.cpf),
+      whatsapp_optin: !!input.whatsapp_optin,
     })
     .select("id")
     .single();
@@ -665,13 +668,9 @@ export async function buscarPagamentoPorPedido(
  * `external_reference` do pagamento for esse mesmo pedido — assim ninguém usa
  * IDs de pagamento (que são sequenciais) para descobrir pedidos de outros.
  */
-export async function sincronizarPagamentoPedido(params: {
-  pedidoId: string;
-  paymentId?: string;
-}) {
-  const { aplicarPagamentoMercadoPago, infoEntregaPedido } = await import(
-    "@/lib/pedido-status.server"
-  );
+export async function sincronizarPagamentoPedido(params: { pedidoId: string; paymentId?: string }) {
+  const { aplicarPagamentoMercadoPago, infoEntregaPedido } =
+    await import("@/lib/pedido-status.server");
   const semPagamento = async () => ({
     pedido_id: params.pedidoId,
     payment_id: null,

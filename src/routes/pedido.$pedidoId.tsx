@@ -7,7 +7,9 @@ import { Loader2, MailCheck, PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
 import { CarrinhoDrawer } from "@/components/CarrinhoDrawer";
+import { supabase } from "@/integrations/supabase/client";
 import {
+  buscarMeuPedido,
   buscarPedidoConvidado,
   reenviarEmailConfirmacaoConvidado,
   statusEnvioEmailConvidado,
@@ -61,14 +63,11 @@ function ReenviarConfirmacao({ pedidoId }: { pedidoId: string }) {
         toast.success("E-mail de confirmação reenviado!");
       } else {
         toast.error(
-          res.mensagem ??
-            "Não foi possível enviar o e-mail agora. Fale com o atendimento.",
+          res.mensagem ?? "Não foi possível enviar o e-mail agora. Fale com o atendimento.",
         );
       }
     } catch (err) {
-      toast.error(
-        mensagemErro(err, "Não foi possível reenviar o e-mail."),
-      );
+      toast.error(mensagemErro(err, "Não foi possível reenviar o e-mail."));
     } finally {
       setEnviando(false);
       statusQ.refetch();
@@ -82,8 +81,8 @@ function ReenviarConfirmacao({ pedidoId }: { pedidoId: string }) {
     >
       <p className="font-semibold">Não recebeu o e-mail de confirmação?</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Informe o mesmo e-mail usado no pedido e reenviamos a confirmação com este
-        link de acompanhamento.
+        Informe o mesmo e-mail usado no pedido e reenviamos a confirmação com este link de
+        acompanhamento.
       </p>
 
       {status && (
@@ -160,12 +159,23 @@ const STATUS_LABEL: Record<string, string> = {
 function PedidoConvidadoPage() {
   const { pedidoId } = useParams({ from: "/pedido/$pedidoId" });
   const fetchPedido = useServerFn(buscarPedidoConvidado);
+  const fetchMeuPedido = useServerFn(buscarMeuPedido);
+  // Link do e-mail/WhatsApp: pedido sem conta abre direto; pedido feito com
+  // conta abre depois do login (quem não está logado é convidado a entrar).
   const pedidoQ = useQuery({
     queryKey: ["pedido-convidado", pedidoId],
-    queryFn: () => fetchPedido({ data: { pedido_id: pedidoId } }),
+    queryFn: async () => {
+      const convidado = await fetchPedido({ data: { pedido_id: pedidoId } });
+      if (convidado) return { pedido: convidado, daConta: false, logado: false };
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return { pedido: null, daConta: false, logado: false };
+      const meu = await fetchMeuPedido({ data: { pedido_id: pedidoId } });
+      return { pedido: meu, daConta: !!meu, logado: true };
+    },
   });
 
-  const p = pedidoQ.data;
+  const p = pedidoQ.data?.pedido;
+  const daConta = !!pedidoQ.data?.daConta;
 
   return (
     <div className="min-h-screen bg-background">
@@ -186,14 +196,32 @@ function PedidoConvidadoPage() {
           </div>
         )}
 
-        {(pedidoQ.error || (pedidoQ.data === null && !pedidoQ.isLoading)) && (
+        {(pedidoQ.error || (pedidoQ.data && !p)) && (
           <div className="rounded-2xl border border-border/70 bg-card p-10 text-center">
             <PackageSearch className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              Não encontramos este pedido. Se ele foi feito com uma conta,{" "}
-              <Link to="/auth" className="text-primary underline">entre</Link>{" "}
-              para acompanhá-lo.
-            </p>
+            {pedidoQ.data?.logado ? (
+              <p className="text-sm text-muted-foreground">
+                Não encontramos este pedido na sua conta. Veja todos em{" "}
+                <Link to="/meus-pedidos" className="text-primary underline">
+                  Meus pedidos
+                </Link>
+                .
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Não encontramos este pedido. Se ele foi feito com uma conta, entre para
+                  acompanhá-lo.
+                </p>
+                <Link
+                  to="/auth"
+                  search={{ redirect: `/pedido/${pedidoId}` }}
+                  className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
+                >
+                  Entrar
+                </Link>
+              </>
+            )}
           </div>
         )}
 
@@ -236,20 +264,23 @@ function PedidoConvidadoPage() {
               </p>
             )}
 
-            <ReenviarConfirmacao pedidoId={p.id} />
+            {!daConta && <ReenviarConfirmacao pedidoId={p.id} />}
 
-            <div className="mt-6 rounded-xl bg-primary/5 p-4 text-sm">
-              <p className="font-semibold">Quer acompanhar mais fácil da próxima vez?</p>
-              <p className="mt-1 text-muted-foreground">
-                Crie uma conta com este mesmo e-mail e todos os seus pedidos ficam salvos em um só lugar.
-              </p>
-              <Link
-                to="/auth"
-                className="mt-3 inline-block rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
-              >
-                Criar conta
-              </Link>
-            </div>
+            {!daConta && (
+              <div className="mt-6 rounded-xl bg-primary/5 p-4 text-sm">
+                <p className="font-semibold">Quer acompanhar mais fácil da próxima vez?</p>
+                <p className="mt-1 text-muted-foreground">
+                  Crie uma conta com este mesmo e-mail e todos os seus pedidos ficam salvos em um só
+                  lugar.
+                </p>
+                <Link
+                  to="/auth"
+                  className="mt-3 inline-block rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
+                >
+                  Criar conta
+                </Link>
+              </div>
+            )}
           </article>
         )}
       </main>

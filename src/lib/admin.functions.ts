@@ -36,6 +36,7 @@ export const listarPedidosAdmin = createServerFn({ method: "GET" })
         `
         id, status, valor_total, desconto, cupom_codigo, horario_entrega, observacoes,
         mercadopago_preference_id, mercadopago_payment_id, created_at, updated_at,
+        whatsapp_optin, whatsapp_envios ( evento, status, erro, updated_at ),
         clientes:cliente_id ( nome, email, telefone ),
         enderecos:endereco_id ( cep, rua, numero, complemento, bairro, cidade, uf ),
         itens_pedido ( quantidade, preco_unitario, produtos:produto_id ( nome ) )
@@ -244,6 +245,16 @@ export const reembolsarPedido = createServerFn({ method: "POST" })
   });
 
 // ============ SINCRONIZAR STATUS COM MP ============
+
+/** Reenvia a confirmação pelo WhatsApp (só tenta de novo o que falhou). */
+export const reenviarWhatsappPedido = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) => z.object({ pedido_id: z.string().uuid() }).parse(raw))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { enviarWhatsappConfirmacao } = await import("@/lib/whatsapp.server");
+    return enviarWhatsappConfirmacao(data.pedido_id, { reenviar: true });
+  });
 
 export const sincronizarPedidoMP = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

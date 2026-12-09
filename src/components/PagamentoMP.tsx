@@ -43,6 +43,7 @@ type DadosPedido = {
   observacoes: string | null;
   retirada?: boolean;
   cupom?: string | null;
+  whatsapp_optin?: boolean;
 };
 
 type Props = {

@@ -119,7 +119,8 @@ export async function aplicarStatusPagamento(params: {
 /**
  * Monta, a partir do que está no banco, o e-mail "Pedido confirmado" do
  * cliente e o aviso "Novo pedido pago" da loja (carbodobemoficial@gmail.com),
- * e envia os dois. Um envio falhar não impede o outro.
+ * e envia os dois, mais a confirmação pelo WhatsApp. Um envio falhar não
+ * impede os outros.
  */
 export async function enviarConfirmacaoPedido(pedidoId: string): Promise<void> {
   try {
@@ -213,6 +214,14 @@ export async function enviarConfirmacaoPedido(pedidoId: string): Promise<void> {
   } catch (e) {
     // O pagamento já foi registrado; falha de e-mail não pode derrubar o webhook.
     console.error("[pedido] falha ao enviar confirmação", pedidoId, e);
+  }
+
+  // WhatsApp do cliente (se ele aceitou no checkout). Independente dos e-mails.
+  try {
+    const { enviarWhatsappConfirmacao } = await import("@/lib/whatsapp.server");
+    await enviarWhatsappConfirmacao(pedidoId);
+  } catch (e) {
+    console.error("[pedido] falha ao enviar WhatsApp", pedidoId, e);
   }
 }
 

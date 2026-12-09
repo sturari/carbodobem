@@ -79,6 +79,8 @@ function CheckoutPage() {
   const [cupom, setCupom] = useState<CupomUI | null>(null);
   // Retirada na loja: sem frete e sem etapa de endereço.
   const [retirada, setRetirada] = useState(false);
+  // Confirmação do pedido pelo WhatsApp (o cliente pode desmarcar).
+  const [whatsappOptin, setWhatsappOptin] = useState(true);
 
   const form = useCheckoutForm();
   const {
@@ -322,6 +324,18 @@ function CheckoutPage() {
                     }
                   />
                 </Campo>
+                <label className="-mt-1 flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                    checked={whatsappOptin}
+                    onChange={(e) => setWhatsappOptin(e.target.checked)}
+                  />
+                  <span>
+                    Quero receber a confirmação e o link para acompanhar o pedido pelo WhatsApp
+                    neste número.
+                  </span>
+                </label>
                 <Campo label={signedIn ? "E-mail (da sua conta)" : "E-mail"}>
                   <input
                     className={`input ${signedIn ? "opacity-70" : ""}`}
@@ -576,6 +590,7 @@ function CheckoutPage() {
                       (retirada ? LOJA_RETIRADA.complemento : endereco.complemento) || null,
                   },
                   retirada,
+                  whatsapp_optin: whatsappOptin,
                   horario_entrega: new Date(horario).toISOString(),
                   itens: itensCheckout.map((i) => ({
                     produto_id: i.id,

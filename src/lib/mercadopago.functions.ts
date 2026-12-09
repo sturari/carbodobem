@@ -24,6 +24,8 @@ const pedidoBaseSchema = z.object({
   observacoes: z.string().optional().nullable(),
   retirada: z.boolean().optional(),
   cupom: z.string().max(40).optional().nullable(),
+  /** Cliente aceitou receber a confirmação do pedido pelo WhatsApp. */
+  whatsapp_optin: z.boolean().optional(),
 });
 
 const checkoutSchema = pedidoBaseSchema;

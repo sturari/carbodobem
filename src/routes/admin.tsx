@@ -12,6 +12,7 @@ import {
   criarProduto,
   listarAreasAdmin,
   listarPedidosAdmin,
+  reenviarWhatsappPedido,
   listarProdutosAdmin,
   reembolsarPedido,
   sincronizarPedidoMP,
@@ -145,6 +146,7 @@ function PedidosTab({ aba }: { aba: AbaPedidos }) {
   const updateFn = useServerFn(atualizarStatusPedido);
   const refundFn = useServerFn(reembolsarPedido);
   const syncFn = useServerFn(sincronizarPedidoMP);
+  const whatsFn = useServerFn(reenviarWhatsappPedido);
   const qc = useQueryClient();
 
   const pedidosQ = useQuery({
@@ -162,6 +164,15 @@ function PedidosTab({ aba }: { aba: AbaPedidos }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
       alert("Reembolso solicitado com sucesso no Mercado Pago.");
+    },
+    onError: (e: Error) => alert(mensagemErro(e)),
+  });
+
+  const whatsMut = useMutation({
+    mutationFn: (pedido_id: string) => whatsFn({ data: { pedido_id } }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
+      alert(res.enviado ? "WhatsApp reenviado." : `Não enviado: ${res.motivo}`);
     },
     onError: (e: Error) => alert(mensagemErro(e)),
   });
@@ -256,6 +267,12 @@ function PedidosTab({ aba }: { aba: AbaPedidos }) {
             </p>
           )}
 
+          <StatusWhatsapp
+            pedido={p}
+            reenviando={whatsMut.isPending && whatsMut.variables === p.id}
+            onReenviar={() => whatsMut.mutate(p.id)}
+          />
+
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">Status:</span>
             <select
@@ -320,6 +337,53 @@ function PedidosTab({ aba }: { aba: AbaPedidos }) {
         <p className="text-sm text-muted-foreground">
           {aba === "entregues" ? "Nenhum pedido entregue ainda." : "Nenhum pedido a entregar."}
         </p>
+      )}
+    </div>
+  );
+}
+
+const WHATS_LABEL: Record<string, { texto: string; tom: string }> = {
+  enviando: { texto: "enviando…", tom: "text-muted-foreground" },
+  enviado: { texto: "✓ enviado", tom: "text-muted-foreground" },
+  entregue: { texto: "✓✓ entregue", tom: "text-primary" },
+  lido: { texto: "✓✓ lido", tom: "text-primary" },
+  falhou: { texto: "⚠ falhou", tom: "text-destructive" },
+};
+
+/** Confirmação pelo WhatsApp: se o cliente aceitou e como está o envio. */
+function StatusWhatsapp({
+  pedido,
+  reenviando,
+  onReenviar,
+}: {
+  pedido: any;
+  reenviando: boolean;
+  onReenviar: () => void;
+}) {
+  if (!pedido.whatsapp_optin) {
+    return (
+      <p className="mb-3 text-xs text-muted-foreground">WhatsApp: cliente não quis receber.</p>
+    );
+  }
+  const envio = (pedido.whatsapp_envios ?? []).find((e: any) => e.evento === "confirmacao");
+  const info = envio ? WHATS_LABEL[envio.status] : null;
+  const podeReenviar = !envio || envio.status === "falhou" || envio.status === "enviando";
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted-foreground">WhatsApp (confirmação):</span>
+      <span className={`font-semibold ${info?.tom ?? "text-muted-foreground"}`}>
+        {info?.texto ?? "não enviado"}
+      </span>
+      {envio?.erro && <span className="text-destructive">({envio.erro})</span>}
+      {podeReenviar && pedido.status !== "cancelado" && (
+        <button
+          type="button"
+          disabled={reenviando}
+          onClick={onReenviar}
+          className="rounded-md border border-input px-2 py-0.5 hover:bg-muted disabled:opacity-50"
+        >
+          {reenviando ? "Enviando..." : envio ? "Reenviar" : "Enviar"}
+        </button>
       )}
     </div>
   );
