@@ -1,6 +1,6 @@
 import { HORAS_CANCELADO_VISIVEL, horasAteSumir, type AbaPedidos } from "@/lib/pedidos-admin";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ import {
   criarProduto,
   listarAreasAdmin,
   listarPedidosAdmin,
+  verificarPagamentosPendentes,
   listarProdutosAdmin,
   reembolsarPedido,
   sincronizarPedidoMP,
@@ -152,6 +153,23 @@ function PedidosTab({ aba }: { aba: AbaPedidos }) {
     queryFn: () => listFn({ data: { aba } }),
   });
 
+  // Confere no Mercado Pago os pedidos ainda "aguardando pagamento": se o aviso
+  // automático falhou, o pedido pago aparece aqui. Roda ao abrir a aba e no botão.
+  const verificarFn = useServerFn(verificarPagamentosPendentes);
+  const verificarMut = useMutation({
+    mutationFn: () => verificarFn(),
+    onSuccess: (res) => {
+      if (res.atualizados > 0) qc.invalidateQueries({ queryKey: ["admin-pedidos"] });
+    },
+  });
+  const verificarUmaVez = useRef(false);
+  useEffect(() => {
+    if (aba !== "a_entregar" || verificarUmaVez.current) return;
+    verificarUmaVez.current = true;
+    verificarMut.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aba]);
+
   const mut = useMutation({
     mutationFn: (v: { pedido_id: string; status: StatusPedido }) => updateFn({ data: v }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-pedidos"] }),
@@ -182,10 +200,31 @@ function PedidosTab({ aba }: { aba: AbaPedidos }) {
   return (
     <div className="space-y-4">
       {aba === "a_entregar" && (
-        <p className="text-xs text-muted-foreground">
-          Pedidos cancelados saem desta lista {HORAS_CANCELADO_VISIVEL} h depois do cancelamento
-          (continuam salvos no banco). Pedidos marcados como entregues vão para a aba Entregues.
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+            Pedidos cancelados saem desta lista {HORAS_CANCELADO_VISIVEL} h depois do cancelamento
+            (continuam salvos no banco). Pedidos marcados como entregues vão para a aba Entregues.
+          </p>
+          <button
+            type="button"
+            disabled={verificarMut.isPending}
+            onClick={() => verificarMut.mutate()}
+            className="rounded-md border border-input px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
+            title="Confere no Mercado Pago os pedidos aguardando pagamento"
+          >
+            {verificarMut.isPending ? "Verificando..." : "Verificar pagamentos"}
+          </button>
+          {verificarMut.data && !verificarMut.isPending && (
+            <span className="text-xs text-muted-foreground">
+              {verificarMut.data.atualizados > 0
+                ? `${verificarMut.data.atualizados} pedido(s) confirmado(s).`
+                : "Nenhum pagamento novo."}
+            </span>
+          )}
+          {verificarMut.isError && (
+            <span className="text-xs text-destructive">{mensagemErro(verificarMut.error)}</span>
+          )}
+        </div>
       )}
       {(pedidosQ.data ?? []).map((p: any) => (
         <article key={p.id} className="rounded-lg border border-border bg-card p-4 shadow-sm">
