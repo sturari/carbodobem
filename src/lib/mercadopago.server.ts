@@ -105,7 +105,9 @@ export function getPublicAppUrl(origin?: string) {
   if (envUrl) return envUrl.replace(/\/$/, "");
   const safeOrigin = normalizarOrigin(origin);
   if (safeOrigin) return safeOrigin;
-  return "https://carbodobem.com.br";
+  // O endereço sem "www" redireciona para o "www"; o Mercado Pago não segue
+  // redirecionamento ao avisar o pagamento, então o aviso tem que ir direto ao www.
+  return "https://www.carbodobem.com.br";
 }
 
 export function getMercadoPagoConfig() {
