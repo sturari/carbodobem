@@ -103,7 +103,9 @@ export function getPublicAppUrl(origin?: string) {
   if (envUrl) return envUrl.replace(/\/$/, "");
   const safeOrigin = normalizarOrigin(origin);
   if (safeOrigin) return safeOrigin;
-  return "https://carbodobem.com.br";
+  // O endereço sem "www" redireciona para o "www"; o Mercado Pago não segue
+  // redirecionamento ao avisar o pagamento, então o aviso tem que ir direto ao www.
+  return "https://www.carbodobem.com.br";
 }
 
 export function getMercadoPagoConfig() {
@@ -665,13 +667,9 @@ export async function buscarPagamentoPorPedido(
  * `external_reference` do pagamento for esse mesmo pedido — assim ninguém usa
  * IDs de pagamento (que são sequenciais) para descobrir pedidos de outros.
  */
-export async function sincronizarPagamentoPedido(params: {
-  pedidoId: string;
-  paymentId?: string;
-}) {
-  const { aplicarPagamentoMercadoPago, infoEntregaPedido } = await import(
-    "@/lib/pedido-status.server"
-  );
+export async function sincronizarPagamentoPedido(params: { pedidoId: string; paymentId?: string }) {
+  const { aplicarPagamentoMercadoPago, infoEntregaPedido } =
+    await import("@/lib/pedido-status.server");
   const semPagamento = async () => ({
     pedido_id: params.pedidoId,
     payment_id: null,

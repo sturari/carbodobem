@@ -245,6 +245,21 @@ export const reembolsarPedido = createServerFn({ method: "POST" })
 
 // ============ SINCRONIZAR STATUS COM MP ============
 
+/**
+ * Confere no Mercado Pago os pedidos que ainda estão "aguardando pagamento"
+ * (últimos 3 dias) e confirma os que já foram pagos. Rede de segurança para
+ * quando o aviso automático do Mercado Pago (webhook) não chega: o pedido
+ * passa a aparecer no painel e os e-mails de confirmação saem.
+ */
+export const verificarPagamentosPendentes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { reconciliarPedidosPendentes } = await import("@/lib/manutencao-pedidos.server");
+    const r = await reconciliarPedidosPendentes({ horas: 72, limite: 30 });
+    return { verificados: r.verificados, atualizados: r.atualizados };
+  });
+
 export const sincronizarPedidoMP = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) => z.object({ pedido_id: z.string().uuid() }).parse(raw))

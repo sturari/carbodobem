@@ -122,7 +122,7 @@ vi.mock("@/lib/email-templates/send-email", () => ({
   sendTemplateEmail: vi.fn(async () => ({ sent: true })),
 }));
 
-import { criarPedidoBase } from "../mercadopago.server";
+import { criarPedidoBase, getPublicAppUrl } from "../mercadopago.server";
 
 const baseInput = {
   cliente: {
@@ -448,5 +448,17 @@ describe("criarPedidoBase: retirada na loja", () => {
     });
     const r = await criarPedidoBase({ ...baseInput, retirada: true, cupom: "CARBO10" });
     expect(r.valorTotal).toBe(81);
+  });
+});
+
+describe("getPublicAppUrl", () => {
+  it("sem PUBLIC_APP_URL, o aviso de pagamento vai direto ao www (o endereço sem www redireciona)", () => {
+    const anterior = process.env.PUBLIC_APP_URL;
+    delete process.env.PUBLIC_APP_URL;
+    try {
+      expect(getPublicAppUrl()).toBe("https://www.carbodobem.com.br");
+    } finally {
+      if (anterior !== undefined) process.env.PUBLIC_APP_URL = anterior;
+    }
   });
 });
